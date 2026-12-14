@@ -1,0 +1,137 @@
+{
+  "source": "products.png",
+  "grid": [
+    4,
+    4
+  ],
+  "crops": [
+    {
+      "index": 1,
+      "row": 1,
+      "column": 1,
+      "file": "tool-01.png",
+      "width": 313,
+      "height": 313
+    },
+    {
+      "index": 2,
+      "row": 1,
+      "column": 2,
+      "file": "tool-02.png",
+      "width": 313,
+      "height": 313
+    },
+    {
+      "index": 3,
+      "row": 1,
+      "column": 3,
+      "file": "tool-03.png",
+      "width": 314,
+      "height": 313
+    },
+    {
+      "index": 4,
+      "row": 1,
+      "column": 4,
+      "file": "tool-04.png",
+      "width": 314,
+      "height": 313
+    },
+    {
+      "index": 5,
+      "row": 2,
+      "column": 1,
+      "file": "tool-05.png",
+      "width": 313,
+      "height": 313
+    },
+    {
+      "index": 6,
+      "row": 2,
+      "column": 2,
+      "file": "tool-06.png",
+      "width": 313,
+      "height": 313
+    },
+    {
+      "index": 7,
+      "row": 2,
+      "column": 3,
+      "file": "tool-07.png",
+      "width": 314,
+      "height": 313
+    },
+    {
+      "index": 8,
+      "row": 2,
+      "column": 4,
+      "file": "tool-08.png",
+      "width": 314,
+      "height": 313
+    },
+    {
+      "index": 9,
+      "row": 3,
+      "column": 1,
+      "file": "tool-09.png",
+      "width": 313,
+      "height": 314
+    },
+    {
+      "index": 10,
+      "row": 3,
+      "column": 2,
+      "file": "tool-10.png",
+      "width": 313,
+      "height": 314
+    },
+    {
+      "index": 11,
+      "row": 3,
+      "column": 3,
+      "file": "tool-11.png",
+      "width": 314,
+      "height": 314
+    },
+    {
+      "index": 12,
+      "row": 3,
+      "column": 4,
+      "file": "tool-12.png",
+      "width": 314,
+      "height": 314
+    },
+    {
+      "index": 13,
+      "row": 4,
+      "column": 1,
+      "file": "tool-13.png",
+      "width": 313,
+      "height": 314
+    },
+    {
+      "index": 14,
+      "row": 4,
+      "column": 2,
+      "file": "tool-14.png",
+      "width": 313,
+      "height": 314
+    },
+    {
+      "index": 15,
+      "row": 4,
+      "column": 3,
+      "file": "tool-15.png",
+      "width": 314,
+      "height": 314
+    },
+    {
+      "index": 16,
+      "row": 4,
+      "column": 4,
+      "file": "tool-16.png",
+      "width": 314,
+      "height": 314
+    }
+  ]
+}
