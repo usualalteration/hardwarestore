@@ -26,7 +26,7 @@ POS rules (task #12):
 """
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 ACTION = "sales/sales"
@@ -150,6 +150,37 @@ def to_qty(value, field):
 
 def money_round(d):
     return d.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def parse_sale_time(data):
+    """Optional recording time for a sale (back-office backdating).
+
+    Accepts an ISO datetime (`occurred_at`) or an ISO date (`sale_date`, the
+    current time-of-day is then used). Defaults to now. Future timestamps are
+    rejected so the register cannot sell into the future.
+    """
+    now = datetime.now(timezone.utc)
+    raw = data.get("occurred_at") or data.get("sale_date")
+    if raw in (None, ""):
+        return now
+    value = str(raw).strip()
+    parsed = None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        try:
+            parsed = datetime.fromisoformat(
+                f"{value}T{now.strftime('%H:%M:%S')}")
+        except ValueError:
+            pass
+    if parsed is None:
+        raise ValidationError(
+            "occurred_at / sale_date must be an ISO date or datetime")
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    if parsed > now + timedelta(minutes=5):
+        raise ValidationError("occurred_at cannot be in the future")
+    return parsed
 
 
 def qty_decimals_ok(qty, decimals):
@@ -456,6 +487,8 @@ def create_sale(cur, data, user_id):
     notes = data.get("notes")
     notes = str(notes)[:2000] if notes not in (None, "") else None
 
+    occurred_at = parse_sale_time(data)
+
     cur.execute("SELECT nextval('seq_sale')")
     seq = cur.fetchone()[0]
     cur.execute("SELECT to_char(now(), 'YYMMDD')")
@@ -464,11 +497,13 @@ def create_sale(cur, data, user_id):
 
     cur.execute(
         "INSERT INTO sales (number, customer_id, warehouse_id, user_id, status, "
-        "subtotal, discount, tax_total, total, notes, idempotency_key) "
-        "VALUES (%s, %s, %s, %s, 'completed', %s, %s, %s, %s, %s, %s) "
+        "occurred_at, sale_date, subtotal, discount, tax_total, total, notes, "
+        "idempotency_key) "
+        "VALUES (%s, %s, %s, %s, 'completed', %s, %s, %s, %s, %s, %s, %s, %s) "
         "RETURNING id",
-        (number, customer_id, warehouse_id, user_id, subtotal, sale_discount,
-         tax_total, total, notes, idem),
+        (number, customer_id, warehouse_id, user_id, occurred_at,
+         occurred_at.date(), subtotal, sale_discount, tax_total, total, notes,
+         idem),
     )
     sale_id = cur.fetchone()[0]
 
@@ -484,9 +519,9 @@ def create_sale(cur, data, user_id):
 
     for p in payments:
         cur.execute(
-            "INSERT INTO sale_payments (sale_id, method, amount, reference) "
-            "VALUES (%s, %s, %s, %s)",
-            (sale_id, p["method"], p["amount"], p["reference"]),
+            "INSERT INTO sale_payments (sale_id, method, amount, paid_at, reference) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (sale_id, p["method"], p["amount"], occurred_at, p["reference"]),
         )
 
     for (inv_id, product_id, variant_id, qty, qty_after) in movements:
@@ -500,10 +535,10 @@ def create_sale(cur, data, user_id):
         cur.execute(
             "INSERT INTO inventory_movements (warehouse_id, product_id, "
             "variant_id, movement_type, qty_change, qty_after, reference_type, "
-            "reference_id, reference_note, user_id) "
-            "VALUES (%s, %s, %s, 'sale', %s, %s, 'sale', %s, %s, %s)",
+            "reference_id, reference_note, user_id, occurred_at) "
+            "VALUES (%s, %s, %s, 'sale', %s, %s, 'sale', %s, %s, %s, %s)",
             (warehouse_id, product_id, variant_id, -qty, qty_after,
-             sale_id, f"sale {number}", user_id),
+             sale_id, f"sale {number}", user_id, occurred_at),
         )
 
     audit(cur, user_id, "sale.create", sale_id, {

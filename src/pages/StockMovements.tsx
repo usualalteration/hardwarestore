@@ -74,7 +74,7 @@ export default function StockMovements() {
                 <TableCell
                   className={cn(
                     "text-right tnum font-semibold",
-                    m.qty > 0 ? "text-[hsl(152_58%_34%)]" : "text-destructive",
+                    m.qty > 0 ? "text-success" : "text-destructive",
                   )}
                 >
                   {m.qty > 0 ? `+${m.qty}` : m.qty}

@@ -95,7 +95,7 @@ export default function ProductDetail() {
             <InfoRow label="On hand">
               <span
                 className={`signage tnum text-2xl font-bold ${
-                  product.stock <= product.reorder_level ? "text-warning" : "text-[hsl(152_58%_30%)]"
+                  product.stock <= product.reorder_level ? "text-warning" : "text-success"
                 }`}
               >
                 {product.stock} <span className="text-sm font-medium text-muted-foreground">{product.unit}</span>
@@ -115,7 +115,7 @@ export default function ProductDetail() {
               <span className="tnum font-semibold">{currency(product.sale_price)}</span>
             </InfoRow>
             <InfoRow label="Margin">
-              <span className="tnum font-medium text-[hsl(152_58%_30%)]">
+              <span className="tnum font-medium text-success">
                 {currency(margin)} ({marginPct.toFixed(1)}%)
               </span>
             </InfoRow>

@@ -16,9 +16,9 @@ const badgeVariants = cva(
         secondary: "border-border bg-secondary text-secondary-foreground",
         destructive: "border-destructive/30 bg-destructive/10 text-destructive",
         outline: "border-border text-foreground",
-        success: "border-[hsl(152_58%_34%_/_0.3)] bg-[hsl(152_58%_34%_/_0.1)] text-[hsl(152_58%_30%)]",
-        warning: "border-[hsl(36_92%_38%_/_0.35)] bg-[hsl(36_92%_38%_/_0.12)] text-[hsl(36_92%_32%)]",
-        info: "border-[hsl(207_72%_38%_/_0.3)] bg-[hsl(207_72%_38%_/_0.1)] text-[hsl(207_72%_34%)]",
+        success: "border-success/30 bg-success/10 text-success",
+        warning: "border-warning/40 bg-warning/10 text-warning",
+        info: "border-info/30 bg-info/10 text-info",
         muted: "border-border bg-muted text-muted-foreground",
       },
     },
@@ -31,9 +31,9 @@ const badgeVariants = cva(
 const dotClass: Record<string, string> = {
   default: "bg-primary",
   destructive: "bg-destructive",
-  success: "bg-[hsl(152_58%_34%)]",
-  warning: "bg-[hsl(36_92%_38%)]",
-  info: "bg-[hsl(207_72%_38%)]",
+  success: "bg-success",
+  warning: "bg-warning",
+  info: "bg-info",
   muted: "bg-muted-foreground",
 };
 

@@ -149,9 +149,9 @@ export function NewButton({ label, onClick }: { label: string; onClick: () => vo
 
 const toneStyles: Record<string, { bar: string; value: string; iconBg: string }> = {
   default: { bar: "bg-steel", value: "text-foreground", iconBg: "bg-secondary text-secondary-foreground" },
-  positive: { bar: "bg-[hsl(152_58%_34%)]", value: "text-[hsl(152_58%_30%)]", iconBg: "bg-[hsl(152_58%_34%_/_0.12)] text-[hsl(152_58%_30%)]" },
+  positive: { bar: "bg-success", value: "text-success", iconBg: "bg-success/10 text-success" },
   negative: { bar: "bg-destructive", value: "text-destructive", iconBg: "bg-destructive/10 text-destructive" },
-  warning: { bar: "bg-[hsl(36_92%_38%)]", value: "text-[hsl(36_92%_32%)]", iconBg: "bg-[hsl(36_92%_38%_/_0.12)] text-[hsl(36_92%_32%)]" },
+  warning: { bar: "bg-warning", value: "text-warning", iconBg: "bg-warning/10 text-warning" },
   accent: { bar: "bg-primary", value: "text-primary", iconBg: "bg-primary/10 text-primary" },
 };
 

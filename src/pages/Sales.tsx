@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Link } from "react-router-dom";
 import { Ban, Eye, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -261,6 +262,25 @@ export default function Sales() {
                 </div>
               ))}
             </div>
+            {(detail.data.returns ?? []).length > 0 && (
+              <div className="space-y-1.5 rounded-md border border-dashed p-3">
+                <p className="plate-label">Returns on this sale</p>
+                {(detail.data.returns ?? []).map((r) => (
+                  <div key={r.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="tnum">{r.number}</span>
+                    <span className="tnum text-xs text-muted-foreground">{currency(r.refund_total)}</span>
+                    <StatusBadge status={r.status} />
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">
+                  Manage approvals on the{" "}
+                  <Link to="/sales-returns" className="text-primary underline">
+                    Sales Returns
+                  </Link>{" "}
+                  page.
+                </p>
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <div className="flex gap-1.5">
                 {(detail.data.payments ?? []).map((p) => (

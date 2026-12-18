@@ -1,6 +1,6 @@
 // React Query hooks over the parties API (src/lib/partiesApi.ts).
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   archiveCustomer,
   archiveSupplier,
@@ -20,6 +20,7 @@ export function useCustomers(params: Record<string, unknown> = {}) {
   return useQuery({
     queryKey: ["customers", params],
     queryFn: () => listCustomers(params),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -35,6 +36,7 @@ export function useSuppliers(params: Record<string, unknown> = {}) {
   return useQuery({
     queryKey: ["suppliers", params],
     queryFn: () => listSuppliers(params),
+    placeholderData: keepPreviousData,
   });
 }
 

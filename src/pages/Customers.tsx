@@ -219,7 +219,13 @@ export default function Customers() {
                   </p>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={c.kind === "trade" ? "info" : "secondary"}>{c.kind}</Badge>
+                  <Badge
+                    variant={c.kind === "trade" ? "info" : "secondary"}
+                    withDot={false}
+                    className="min-w-[4.25rem] justify-center"
+                  >
+                    {c.kind}
+                  </Badge>
                 </TableCell>
                 <TableCell>
                   <p className="text-sm">{c.email || "—"}</p>

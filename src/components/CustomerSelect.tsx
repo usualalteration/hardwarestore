@@ -112,7 +112,11 @@ export function CustomerSelect({
                   {[c.email, c.phone].filter(Boolean).join(" · ") || `#${c.id}`}
                 </span>
               </span>
-              {c.kind === "trade" && <Badge variant="info">trade</Badge>}
+              {c.kind === "trade" && (
+                <Badge variant="info" withDot={false} className="min-w-[3.5rem] justify-center">
+                  trade
+                </Badge>
+              )}
             </button>
           ))}
           {value && (

@@ -1,37 +1,42 @@
+import { Suspense, lazy } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter, Routes, Route } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
-import Dashboard from "@/pages/Dashboard";
-import POS from "@/pages/POS";
-import Products from "@/pages/Products";
-import ProductDetail from "@/pages/ProductDetail";
-import Categories from "@/pages/Categories";
-import Brands from "@/pages/Brands";
-import Customers from "@/pages/Customers";
-import CustomerDetail from "@/pages/CustomerDetail";
-import Suppliers from "@/pages/Suppliers";
-import SupplierDetail from "@/pages/SupplierDetail";
-import Sales from "@/pages/Sales";
-import SalesReturns from "@/pages/SalesReturns";
-import Quotes from "@/pages/Quotes";
-import PurchaseOrders from "@/pages/PurchaseOrders";
-import GoodsReceiving from "@/pages/GoodsReceiving";
-import Inventory from "@/pages/Inventory";
-import StockMovements from "@/pages/StockMovements";
-import Barcodes from "@/pages/Barcodes";
-import Expenses from "@/pages/Expenses";
-import Reports from "@/pages/Reports";
-import Settings from "@/pages/Settings";
-import NotFound from "@/pages/NotFound";
+
+// Route-level code splitting: every screen loads on demand, so the first
+// paint only ships the shell (router, query client, layout) plus the
+// dashboard chunk. Vite emits one small chunk per page.
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const POS = lazy(() => import("@/pages/POS"));
+const Products = lazy(() => import("@/pages/Products"));
+const ProductDetail = lazy(() => import("@/pages/ProductDetail"));
+const Categories = lazy(() => import("@/pages/Categories"));
+const Brands = lazy(() => import("@/pages/Brands"));
+const Customers = lazy(() => import("@/pages/Customers"));
+const CustomerDetail = lazy(() => import("@/pages/CustomerDetail"));
+const Suppliers = lazy(() => import("@/pages/Suppliers"));
+const SupplierDetail = lazy(() => import("@/pages/SupplierDetail"));
+const Sales = lazy(() => import("@/pages/Sales"));
+const SalesReturns = lazy(() => import("@/pages/SalesReturns"));
+const Quotes = lazy(() => import("@/pages/Quotes"));
+const PurchaseOrders = lazy(() => import("@/pages/PurchaseOrders"));
+const GoodsReceiving = lazy(() => import("@/pages/GoodsReceiving"));
+const Inventory = lazy(() => import("@/pages/Inventory"));
+const StockMovements = lazy(() => import("@/pages/StockMovements"));
+const Barcodes = lazy(() => import("@/pages/Barcodes"));
+const Expenses = lazy(() => import("@/pages/Expenses"));
+const Reports = lazy(() => import("@/pages/Reports"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 15_000,
       retry: 1,
-      refetchOnWindowFocus: false,
+      gcTime: 5 * 60 * 1000,
     },
   },
 });
@@ -41,7 +46,14 @@ const App = () => (
     <TooltipProvider>
       <Sonner />
       <HashRouter>
-        <Routes>
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-background">
+              <span className="hazard-bar h-1.5 w-24 rounded-full" aria-hidden="true" />
+            </div>
+          }
+        >
+          <Routes>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/pos" element={<POS />} />
@@ -65,9 +77,10 @@ const App = () => (
             <Route path="/reports" element={<Reports />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </HashRouter>
     </TooltipProvider>
   </QueryClientProvider>

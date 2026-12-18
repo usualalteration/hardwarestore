@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSales } from "@/hooks/useSales";
-import { useProducts, useCategories } from "@/hooks/useCatalog";
+import { useProducts } from "@/hooks/useCatalog";
 import { currency } from "@/lib/utils";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -31,14 +31,18 @@ const PALETTE = [
 ];
 
 export default function Dashboard() {
+  // Two requests power the whole board: the register history and the active
+  // catalog. Low-stock rows and the category mix are derived client-side
+  // from the same product list.
   const sales = useSales({ page_size: 200, sort_by: "occurred_at", sort_dir: "desc" });
-  const lowStock = useProducts({ stock: "low", status: "active", page_size: 200, sort_by: "name" });
   const allProducts = useProducts({ status: "active", page_size: 200, sort_by: "name" });
-  const categories = useCategories();
 
   const saleItems = React.useMemo(() => sales.data?.items ?? [], [sales.data]);
-  const lowStockItems = lowStock.data?.items ?? [];
   const products = React.useMemo(() => allProducts.data?.items ?? [], [allProducts.data]);
+  const lowStockItems = React.useMemo(
+    () => products.filter((p) => p.stock <= p.reorder_level),
+    [products],
+  );
 
   const day = today();
   const todaySales = saleItems.filter((s) => s.sale_date === day && s.status !== "cancelled");
@@ -274,8 +278,8 @@ export default function Dashboard() {
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Live figures come from the PostgreSQL catalog and sales registers. Categories in the mix:{" "}
-        {categories.data?.items?.length ?? 0} defined.
+        Live figures come from the PostgreSQL catalog and sales registers ·{" "}
+        {new Set(products.map((p) => p.category).filter(Boolean)).size} categories in the mix.
       </p>
     </div>
   );

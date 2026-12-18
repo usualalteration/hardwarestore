@@ -346,7 +346,7 @@ export default function POS() {
                     "tnum rounded-md border px-3 py-2 text-sm font-semibold",
                     change < 0
                       ? "border-destructive/40 bg-destructive/10 text-destructive"
-                      : "border-success/40 bg-success/10 text-[hsl(152_58%_30%)]",
+                      : "border-success/40 bg-success/10 text-success",
                   )}
                   role="status"
                 >

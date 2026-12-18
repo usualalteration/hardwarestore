@@ -149,7 +149,7 @@ export default function CustomerDetail() {
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Total spent</span>
-              <span className="signage tnum text-2xl font-bold text-[hsl(152_58%_30%)]">{currency(customer.total_spent)}</span>
+              <span className="signage tnum text-2xl font-bold text-success">{currency(customer.total_spent)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Completed orders</span>

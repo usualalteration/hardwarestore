@@ -1,6 +1,6 @@
 // React Query hooks over the returns API (src/lib/returnsApi.ts).
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   actReturn,
   createReturn,
@@ -15,6 +15,7 @@ export function useReturns(params: ReturnQuery = {}) {
   return useQuery({
     queryKey: ["returns", params],
     queryFn: () => listReturns(params),
+    placeholderData: keepPreviousData,
   });
 }
 

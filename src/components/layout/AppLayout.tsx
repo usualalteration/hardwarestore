@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Suspense } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
@@ -355,6 +356,20 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
+/** Section loader shown while a lazy route chunk arrives. Keeps the app
+ *  shell (sidebar, header) mounted so only the main canvas swaps. */
+function RouteLoader() {
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
+      <span
+        aria-hidden="true"
+        className="h-10 w-10 animate-spin rounded-sm border-2 border-primary/25 border-t-primary"
+      />
+      <p className="plate-label">Loading section…</p>
+    </div>
+  );
+}
+
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [userMenu, setUserMenu] = React.useState(false);
@@ -365,9 +380,12 @@ export default function AppLayout() {
   // Light/dark workshop mode, persisted locally. The ink sidebar stays dark
   // in both themes, like a painted shop signboard. First visit defaults to
   // dark (the workshop at night), unless the OS explicitly prefers light.
+  // The v2 key lets the dark default win over the pre-dark-era stored value;
+  // an explicit toggle stores the user's real choice here.
+  const THEME_KEY = "hw-theme-v2";
   const [dark, setDark] = React.useState(() => {
     try {
-      const stored = localStorage.getItem("hw-theme");
+      const stored = localStorage.getItem(THEME_KEY);
       if (stored === "dark") return true;
       if (stored === "light") return false;
       return !window.matchMedia("(prefers-color-scheme: light)").matches;
@@ -378,7 +396,7 @@ export default function AppLayout() {
   React.useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     try {
-      localStorage.setItem("hw-theme", dark ? "dark" : "light");
+      localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
     } catch {
       /* private mode */
     }
@@ -476,7 +494,9 @@ export default function AppLayout() {
         </header>
         <main className="bg-blueprint flex-1 px-4 py-6 lg:px-8 lg:py-8">
           <div key={location.pathname} className="animate-fade-rise mx-auto w-full max-w-[1440px]">
-            <Outlet />
+            <Suspense fallback={<RouteLoader />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

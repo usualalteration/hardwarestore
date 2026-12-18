@@ -25,7 +25,8 @@ The UI is styled as industrial signage for a Milanese ironmonger:
 |---|---|---|
 | Point of Sale | `sales/sales` | Transactional checkout: server-authoritative pricing, pro-rata VAT on discounts, stock decrement, idempotency keys, cash change calculation, receipt modal |
 | Sales | `sales/sales` | List / detail / cancel with stock restore, server-side filters and pagination |
-| Products | `catalog/products` | Full CRUD, variants, barcodes, alternative codes, images, min sale price |
+| Sales Returns | `sales/returns` | Full lifecycle: record a return against a completed sale, approve (restocks automatically), reject, mark refund paid; quantities capped at the un-returned remainder |
+| Products | `catalog/products` | Full CRUD, variants, barcodes, alternative codes, images, min sale price; archive plus permanent delete (blocked while sales history exists) |
 | Categories | `catalog/categories` | Full CRUD with product-count guard on archive |
 | Brands | `catalog/brands` | Full CRUD |
 | Barcode Management | `catalog/barcodes` | Registry CRUD + scan-to-open lookup (keyboard-wedge friendly) |
@@ -39,7 +40,7 @@ is idempotent.
 
 ## Demo modules (sample data, clearly labeled in the UI)
 
-Returns, quotes, purchase orders, goods receiving, stock movements, expenses
+Quotes, purchase orders, goods receiving, stock movements, expenses
 and staff accounts run on a clearly-labeled sample dataset until their backend
 modules ship. Screens built on it carry a dashed **DEMO DATA** badge and never
 fake success: actions that require a backend show an honest notice instead.

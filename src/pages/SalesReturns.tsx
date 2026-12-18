@@ -187,7 +187,7 @@ export default function SalesReturns() {
                           onClick={() => setActTarget({ ret: r, action: "approve" })}
                           aria-label={`Approve ${r.number}`}
                         >
-                          <Check className="h-3.5 w-3.5 text-[hsl(152_58%_34%)]" /> Approve
+                          <Check className="h-3.5 w-3.5 text-success" /> Approve
                         </Button>
                         <Button
                           variant="outline"

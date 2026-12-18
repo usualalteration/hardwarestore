@@ -1,6 +1,6 @@
 // React Query hooks over the catalog API (src/lib/catalogApi.ts).
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   archiveBrand,
   archiveCategory,
@@ -29,6 +29,9 @@ export function useProducts(params: ProductQuery = {}) {
   return useQuery({
     queryKey: ["products", params],
     queryFn: () => listProducts(params),
+    // Filter / page changes keep the previous list on screen while the new
+    // one arrives, so browsing the catalog never flashes a loading state.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -45,6 +48,7 @@ export function useCategories(params: Record<string, unknown> = {}) {
   return useQuery({
     queryKey: ["categories", query],
     queryFn: () => listCategories(query),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -55,6 +59,7 @@ export function useBrands(params: Record<string, unknown> = {}) {
   return useQuery({
     queryKey: ["brands", query],
     queryFn: () => listBrands(query),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -75,6 +80,7 @@ export function useBarcodes(params: Record<string, unknown> = {}) {
   return useQuery({
     queryKey: ["barcodes", params],
     queryFn: () => listBarcodes(params),
+    placeholderData: keepPreviousData,
   });
 }
 

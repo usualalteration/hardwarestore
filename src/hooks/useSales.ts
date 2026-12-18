@@ -1,6 +1,6 @@
 // React Query hooks over the sales API (src/lib/salesApi.ts).
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelSale,
   checkoutSale,
@@ -14,6 +14,7 @@ export function useSales(params: SaleQuery = {}) {
   return useQuery({
     queryKey: ["sales", params],
     queryFn: () => listSales(params),
+    placeholderData: keepPreviousData,
   });
 }
 

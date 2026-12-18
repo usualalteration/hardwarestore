@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Archive, ChevronLeft, ChevronRight, Eye, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ import {
   useProducts,
   useUnits,
 } from "@/hooks/useCatalog";
-import type { CatalogProduct } from "@/lib/catalogApi";
+import { getProduct, type CatalogProduct } from "@/lib/catalogApi";
 import { currency } from "@/lib/utils";
 
 const PAGE_SIZE = 25;
@@ -81,6 +82,7 @@ const emptyVariant = (): VariantRow => ({
 });
 
 export default function Products() {
+  const queryClient = useQueryClient();
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [category, setCategory] = React.useState("all");
@@ -269,6 +271,16 @@ export default function Products() {
   const set = (key: keyof ProductForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  // Warm the detail cache while the pointer approaches a row so the detail
+  // page renders instantly on click.
+  const prefetchProduct = (id: number) => {
+    void queryClient.prefetchQuery({
+      queryKey: ["product", id],
+      queryFn: () => getProduct(id),
+      staleTime: 15_000,
+    });
+  };
+
   const setVariant = (index: number, key: keyof VariantRow) => (
     e: React.ChangeEvent<HTMLInputElement>,
   ) =>
@@ -380,7 +392,12 @@ export default function Products() {
                   <ProductImageBox product={p} className="h-10 w-10 rounded-sm border" />
                 </TableCell>
                 <TableCell>
-                  <Link to={`/products/${p.id}`} className="font-medium hover:text-primary hover:underline">
+                  <Link
+                    to={`/products/${p.id}`}
+                    className="font-medium hover:text-primary hover:underline"
+                    onMouseEnter={() => prefetchProduct(p.id)}
+                    onFocus={() => prefetchProduct(p.id)}
+                  >
                     {p.name}
                   </Link>
                   <p className="tnum text-xs text-muted-foreground">{p.shelf_location || "—"}</p>
@@ -403,8 +420,17 @@ export default function Products() {
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon-sm" asChild aria-label={`View ${p.name}`}>
-                      <Link to={`/products/${p.id}`}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      asChild
+                      aria-label={`View ${p.name}`}
+                    >
+                      <Link
+                        to={`/products/${p.id}`}
+                        onMouseEnter={() => prefetchProduct(p.id)}
+                        onFocus={() => prefetchProduct(p.id)}
+                      >
                         <Eye />
                       </Link>
                     </Button>
