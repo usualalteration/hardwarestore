@@ -14,7 +14,7 @@ export function ProductImageBox({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center justify-center overflow-hidden rounded-md bg-muted", className)}>
+    <div className={cn("flex items-center justify-center overflow-hidden rounded-sm bg-muted/60", className)}>
       {product.image ? (
         <img
           src={product.image}
@@ -23,7 +23,7 @@ export function ProductImageBox({
           loading="lazy"
         />
       ) : (
-        <span className="text-2xl font-black text-muted-foreground">
+        <span className="font-display text-xl font-bold text-muted-foreground/70">
           {product.name.slice(0, 2).toUpperCase()}
         </span>
       )}
@@ -43,6 +43,7 @@ export function ProductCard({
   className?: string;
 }) {
   const outOfStock = product.stock <= 0;
+  const low = !outOfStock && product.stock <= product.reorder_level;
   const disabled = outOfStock && !!onClick;
 
   return (
@@ -50,27 +51,37 @@ export function ProductCard({
       type="button"
       onClick={onClick ? () => onClick(product) : undefined}
       disabled={disabled}
-      aria-label={product.name}
+      aria-label={`${product.name}${outOfStock ? " (out of stock)" : ""}`}
       className={cn(
-        "flex flex-col rounded-lg border bg-card p-3 text-left shadow-sm transition-all",
-        onClick && "hover:border-primary hover:shadow-md",
-        selected && "border-primary ring-1 ring-primary",
-        disabled && "cursor-not-allowed opacity-50 hover:border-border hover:shadow-sm",
+        "group flex flex-col rounded-md border bg-card p-3 text-left shadow-stamped transition-all",
+        onClick && "hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-raised active:translate-y-0 active:shadow-none",
+        selected && "border-primary ring-2 ring-primary/30",
+        disabled && "cursor-not-allowed opacity-50 hover:translate-y-0 hover:border-border hover:shadow-stamped",
         className,
       )}
     >
-      <ProductImageBox product={product} className="mb-2 h-16" />
+      <div className="relative">
+        <ProductImageBox product={product} className="mb-2.5 h-16" />
+        {outOfStock && (
+          <span className="absolute right-0 top-0">
+            <Badge variant="destructive">Out</Badge>
+          </span>
+        )}
+        {low && (
+          <span className="absolute right-0 top-0">
+            <Badge variant="warning">Low</Badge>
+          </span>
+        )}
+      </div>
       <p className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-tight">{product.name}</p>
-      <p className="mt-1 truncate text-xs text-muted-foreground">
+      <p className="tnum mt-1 truncate text-xs text-muted-foreground">
         {product.sku}
         {product.brand ? ` · ${product.brand}` : ""}
       </p>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-base font-bold text-primary">{currency(product.sale_price)}</span>
-        {outOfStock ? (
-          <Badge variant="destructive">Out of stock</Badge>
-        ) : (
-          <span className="text-xs text-muted-foreground">{product.stock} in stock</span>
+      <div className="mt-2 flex items-baseline justify-between gap-2">
+        <span className="signage tnum text-xl font-bold text-primary">{currency(product.sale_price)}</span>
+        {!outOfStock && (
+          <span className="tnum text-xs text-muted-foreground">{product.stock} left</span>
         )}
       </div>
     </button>

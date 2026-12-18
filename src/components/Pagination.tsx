@@ -21,9 +21,10 @@ export function Pagination({
   const to = Math.min(total, page * pageSize);
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border bg-card px-4 py-3 shadow-plate">
       <p className="text-sm text-muted-foreground">
-        {from}–{to} of {total}
+        Showing <span className="tnum font-medium text-foreground">{from}–{to}</span> of{" "}
+        <span className="tnum font-medium text-foreground">{total}</span>
       </p>
       <div className="flex items-center gap-2">
         <Button
@@ -35,7 +36,7 @@ export function Pagination({
         >
           <ChevronLeft className="h-4 w-4" /> Prev
         </Button>
-        <span className="text-sm text-muted-foreground">
+        <span className="tnum text-sm text-muted-foreground">
           Page {page} / {totalPages}
         </span>
         <Button

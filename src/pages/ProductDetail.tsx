@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Loader2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,15 @@ import { ProductImageBox } from "@/components/ProductCard";
 import { useProduct } from "@/hooks/useCatalog";
 import { catalogNotes } from "@/lib/toolCatalog";
 import { currency } from "@/lib/utils";
+
+function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right">{children}</span>
+    </div>
+  );
+}
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -33,14 +42,21 @@ export default function ProductDetail() {
       <div>
         <PageHeader title="Product not found" backTo="/products" />
         <p className="text-sm text-muted-foreground">
-          {isError ? (errorText(isError)) : "The requested product does not exist."}{" "}
-          <Link to="/products" className="text-primary underline">Back to products</Link>.
+          {isError ? errorText(isError) : "The requested product does not exist."}{" "}
+          <Link to="/products" className="text-primary underline">
+            Back to products
+          </Link>
+          .
         </p>
       </div>
     );
   }
 
-  const images = product.images ?? (product.image ? [{ id: -1, url: product.image, alt_text: product.name, sort_order: 0, is_primary: true }] : []);
+  const images =
+    product.images ??
+    (product.image
+      ? [{ id: -1, url: product.image, alt_text: product.name, sort_order: 0, is_primary: true }]
+      : []);
   const barcodes = product.barcodes ?? [];
   const variants = product.variants ?? [];
   const margin = product.sale_price - product.cost_price;
@@ -50,66 +66,69 @@ export default function ProductDetail() {
   return (
     <div>
       <PageHeader
+        kicker={`Catalog · article #${product.id}`}
         title={product.name}
-        description={`${product.sku} · ${product.category ?? "No category"} · ${product.brand ?? "Unknown brand"}`}
+        description={`${product.sku} · ${product.category ?? "No category"} · ${
+          product.brand ?? "Unknown brand"
+        }`}
         backTo="/products"
         actions={
           <Button variant="outline" asChild>
-            <Link to="/products">Edit in catalog</Link>
+            <Link to="/products">
+              <Pencil className="h-3.5 w-3.5" /> Edit in catalog
+            </Link>
           </Button>
         }
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Stock & pricing</CardTitle>
+            <p className="plate-label mt-1">Live register data</p>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Status</span>
+          <CardContent className="space-y-3">
+            <InfoRow label="Status">
               <StatusBadge status={product.is_active ? "active" : "inactive"} />
-            </div>
+            </InfoRow>
             <Separator />
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">On hand</span>
-              <span className={`text-lg font-bold ${product.stock <= product.reorder_level ? "text-amber-600" : "text-emerald-600"}`}>
-                {product.stock} {product.unit}
+            <InfoRow label="On hand">
+              <span
+                className={`signage tnum text-2xl font-bold ${
+                  product.stock <= product.reorder_level ? "text-warning" : "text-[hsl(152_58%_30%)]"
+                }`}
+              >
+                {product.stock} <span className="text-sm font-medium text-muted-foreground">{product.unit}</span>
               </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Reorder level</span>
-              <span>{product.reorder_level}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Shelf location</span>
+            </InfoRow>
+            <InfoRow label="Reorder level">
+              <span className="tnum">{product.reorder_level}</span>
+            </InfoRow>
+            <InfoRow label="Shelf location">
               <Badge variant="secondary">{product.shelf_location || "—"}</Badge>
-            </div>
+            </InfoRow>
             <Separator />
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Cost price</span>
-              <span>{currency(product.cost_price)}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Sale price</span>
-              <span className="font-semibold">{currency(product.sale_price)}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Margin</span>
-              <span className="font-medium text-emerald-600">
+            <InfoRow label="Cost price">
+              <span className="tnum">{currency(product.cost_price)}</span>
+            </InfoRow>
+            <InfoRow label="Sale price">
+              <span className="tnum font-semibold">{currency(product.sale_price)}</span>
+            </InfoRow>
+            <InfoRow label="Margin">
+              <span className="tnum font-medium text-[hsl(152_58%_30%)]">
                 {currency(margin)} ({marginPct.toFixed(1)}%)
               </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">VAT rate</span>
-              <span>{product.tax_rate}%</span>
-            </div>
+            </InfoRow>
+            <InfoRow label="VAT rate">
+              <span className="tnum">{product.tax_rate}%</span>
+            </InfoRow>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Product photo</CardTitle>
+            <p className="plate-label mt-1">Catalog imagery</p>
           </CardHeader>
           <CardContent>
             {images.length > 0 ? (
@@ -117,7 +136,7 @@ export default function ProductDetail() {
                 <img
                   src={images[0].url}
                   alt={images[0].alt_text ?? product.name}
-                  className="mx-auto h-44 w-full rounded-md border bg-muted object-contain"
+                  className="mx-auto h-44 w-full rounded-md border bg-muted/50 object-contain p-2"
                 />
                 {images.length > 1 && (
                   <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -126,39 +145,40 @@ export default function ProductDetail() {
                         key={img.id}
                         src={img.url}
                         alt={img.alt_text ?? product.name}
-                        className="h-14 w-14 rounded-md border bg-muted object-contain"
+                        className="h-14 w-14 rounded-sm border bg-muted/50 object-contain"
                       />
                     ))}
                   </div>
                 )}
               </>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">No photo on file for this product.</p>
+              <div className="flex flex-col items-center py-8 text-center">
+                <ProductImageBox product={product} className="h-24 w-24 rounded-sm border border-dashed" />
+                <p className="plate-label mt-3">No photo on file</p>
+              </div>
             )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Identification</CardTitle>
+            <p className="plate-label mt-1">Codes and taxonomy</p>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">SKU</span>
-              <span className="font-mono">{product.sku}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Internal ID</span>
-              <span className="font-mono text-xs">{product.id}</span>
-            </div>
+          <CardContent className="space-y-3">
+            <InfoRow label="SKU">
+              <span className="tnum">{product.sku}</span>
+            </InfoRow>
+            <InfoRow label="Internal ID">
+              <span className="tnum text-xs">{product.id}</span>
+            </InfoRow>
+            <Separator />
             <div>
-              <p className="mb-1 text-muted-foreground">Barcodes</p>
-              {barcodes.length === 0 && (
-                <p className="text-muted-foreground">— not assigned</p>
-              )}
+              <p className="plate-label mb-1.5">Barcodes</p>
+              {barcodes.length === 0 && <p className="text-sm text-muted-foreground">— not assigned</p>}
               {barcodes.map((b) => (
-                <div key={b.id} className="flex items-center justify-between gap-2">
-                  <span className="font-mono">{b.code}</span>
+                <div key={b.id} className="flex items-center justify-between gap-2 py-0.5">
+                  <span className="tnum text-sm">{b.code}</span>
                   <span className="flex items-center gap-1">
                     <Badge variant="outline">{b.symbology}</Badge>
                     {b.is_primary && <Badge>Primary</Badge>}
@@ -166,29 +186,31 @@ export default function ProductDetail() {
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Unit of measure</span>
+            <Separator />
+            <InfoRow label="Unit of measure">
               <span className="capitalize">{product.unit}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Category</span>
+            </InfoRow>
+            <InfoRow label="Category">
               {product.category ? (
-                <Link to="/categories" className="text-primary hover:underline">{product.category}</Link>
+                <Link to="/categories" className="text-primary hover:underline">
+                  {product.category}
+                </Link>
               ) : (
                 <span className="text-muted-foreground">—</span>
               )}
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Brand</span>
+            </InfoRow>
+            <InfoRow label="Brand">
               {product.brand ? (
-                <Link to="/brands" className="text-primary hover:underline">{product.brand}</Link>
+                <Link to="/brands" className="text-primary hover:underline">
+                  {product.brand}
+                </Link>
               ) : (
                 <span className="text-muted-foreground">Unknown</span>
               )}
-            </div>
+            </InfoRow>
             {notes?.ambiguous && notes.ambiguous.length > 0 && (
-              <div className="mt-2 rounded-md bg-muted p-3">
-                <p className="mb-1 text-xs font-semibold">Identification notes</p>
+              <div className="mt-2 rounded-md border border-dashed border-warning/50 bg-warning/5 p-3">
+                <p className="plate-label mb-1 text-warning">Identification notes</p>
                 <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
                   {notes.ambiguous.map((n) => (
                     <li key={n}>{n}</li>
@@ -202,8 +224,9 @@ export default function ProductDetail() {
 
       {variants.length > 0 && (
         <Card className="mt-4">
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Variants</CardTitle>
+            <p className="plate-label mt-1">Sellable options with own pricing</p>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
@@ -218,14 +241,16 @@ export default function ProductDetail() {
               <TableBody>
                 {variants.map((v) => (
                   <TableRow key={v.id}>
-                    <TableCell className="font-mono text-xs">{v.sku || "—"}</TableCell>
+                    <TableCell className="tnum text-xs">{v.sku || "—"}</TableCell>
                     <TableCell className="text-muted-foreground">
-                      {Object.entries(v.attributes ?? {}).map(([k, val]) => `${k}: ${String(val)}`).join(", ") || "—"}
+                      {Object.entries(v.attributes ?? {})
+                        .map(([k, val]) => `${k}: ${String(val)}`)
+                        .join(", ") || "—"}
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
+                    <TableCell className="text-right tnum text-muted-foreground">
                       {v.cost_price != null ? currency(v.cost_price) : "—"}
                     </TableCell>
-                    <TableCell className="text-right font-medium">
+                    <TableCell className="text-right tnum font-medium">
                       {v.sale_price != null ? currency(v.sale_price) : "—"}
                     </TableCell>
                   </TableRow>

@@ -14,7 +14,7 @@ import { currency } from "@/lib/utils";
 
 function AddressBlock({ addr }: { addr: PartyAddress }) {
   return (
-    <div className="text-sm">
+    <div className="rounded-sm border p-2.5 text-sm">
       <p className="flex items-center gap-2 font-medium">
         {addr.label}
         {addr.is_default && <Badge>Default</Badge>}
@@ -70,16 +70,18 @@ export default function SupplierDetail() {
   return (
     <div>
       <PageHeader
+        kicker={`Partners · supplier #${supplier.id}`}
         title={supplier.name}
-        description={`#${supplier.id} supplier${supplier.vat_number ? ` · VAT ${supplier.vat_number}` : ""}`}
+        description={`Wholesale supplier${supplier.vat_number ? ` · VAT ${supplier.vat_number}` : ""}`}
         backTo="/suppliers"
         actions={<StatusBadge status={supplier.is_active ? "active" : "inactive"} />}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Contact information</CardTitle>
+            <p className="plate-label mt-1">Channels, people and addresses</p>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
@@ -113,22 +115,23 @@ export default function SupplierDetail() {
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Purchasing</CardTitle>
+            <p className="plate-label mt-1">Terms and volume</p>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Lead time</span>
-              <span>{supplier.lead_time_days} days</span>
+              <span className="tnum">{supplier.lead_time_days} days</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Payment terms</span>
-              <span>{supplier.payment_terms_days} days</span>
+              <span className="tnum">{supplier.payment_terms_days} days</span>
             </div>
             <Separator />
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Total purchased</span>
-              <span className="text-lg font-bold">{currency(supplier.total_purchased)}</span>
+              <span className="signage tnum text-2xl font-bold">{currency(supplier.total_purchased)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Orders</span>
@@ -147,8 +150,9 @@ export default function SupplierDetail() {
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Product associations</CardTitle>
+            <p className="plate-label mt-1">Articles ordered from this supplier</p>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
@@ -183,8 +187,9 @@ export default function SupplierDetail() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Purchase orders</CardTitle>
+            <p className="plate-label mt-1">Open and historical POs</p>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
@@ -202,10 +207,10 @@ export default function SupplierDetail() {
                 )}
                 {orders.map((po) => (
                   <TableRow key={po.id}>
-                    <TableCell className="font-mono text-xs">{po.number}</TableCell>
-                    <TableCell>{po.order_date}</TableCell>
+                    <TableCell className="tnum text-xs">{po.number}</TableCell>
+                    <TableCell className="tnum">{po.order_date}</TableCell>
                     <TableCell><StatusBadge status={po.status} /></TableCell>
-                    <TableCell className="text-right font-medium">{currency(po.total)}</TableCell>
+                    <TableCell className="text-right tnum font-medium">{currency(po.total)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -214,8 +219,9 @@ export default function SupplierDetail() {
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Goods receipts</CardTitle>
+            <p className="plate-label mt-1">Warehouse intake records</p>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
@@ -233,10 +239,10 @@ export default function SupplierDetail() {
                 )}
                 {receipts.map((gr) => (
                   <TableRow key={gr.id}>
-                    <TableCell className="font-mono text-xs">{gr.number}</TableCell>
-                    <TableCell>{gr.received_at?.slice(0, 10) ?? "—"}</TableCell>
+                    <TableCell className="tnum text-xs">{gr.number}</TableCell>
+                    <TableCell className="tnum">{gr.received_at?.slice(0, 10) ?? "—"}</TableCell>
                     <TableCell><StatusBadge status={gr.status} /></TableCell>
-                    <TableCell className="text-right font-medium">{currency(gr.total)}</TableCell>
+                    <TableCell className="text-right tnum font-medium">{currency(gr.total)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

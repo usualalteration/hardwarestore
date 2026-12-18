@@ -1,77 +1,161 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { Boxes, AlertTriangle, PackageX, Warehouse } from "lucide-react";
+import { Boxes, AlertTriangle, PackageX, Warehouse, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EmptyRow, FilterSelect, PageHeader, StatCard, StatusBadge, Toolbar } from "@/components/erp";
-import { products, currency } from "@/lib/mockData";
+import {
+  EmptyRow,
+  FilterSelect,
+  PageHeader,
+  StatCard,
+  StatusBadge,
+  Toolbar,
+} from "@/components/erp";
+import { Pagination, useDebounced } from "@/components/Pagination";
+import { useCategories, useProducts } from "@/hooks/useCatalog";
+import { currency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+
+const PAGE_SIZE = 25;
 
 export default function Inventory() {
   const [search, setSearch] = React.useState("");
   const [level, setLevel] = React.useState("all");
+  const [category, setCategory] = React.useState("all");
+  const [page, setPage] = React.useState(1);
+  const debouncedSearch = useDebounced(search.trim());
 
-  const low = products.filter((p) => p.stock > 0 && p.stock <= p.reorderLevel);
-  const out = products.filter((p) => p.stock === 0);
-  const healthy = products.filter((p) => p.stock > p.reorderLevel);
-  const stockValue = products.reduce((s, p) => s + p.stock * p.costPrice, 0);
+  React.useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, level, category]);
 
-  const filtered = products.filter((p) => {
-    const term = search.trim().toLowerCase();
-    const matchesSearch =
-      !term || p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term) || p.location.toLowerCase().includes(term);
-    const matchesLevel =
-      level === "all" ||
-      (level === "low" && p.stock > 0 && p.stock <= p.reorderLevel) ||
-      (level === "out" && p.stock === 0) ||
-      (level === "healthy" && p.stock > p.reorderLevel);
-    return matchesSearch && matchesLevel;
+  const { data, isLoading, isError, error, refetch } = useProducts({
+    q: debouncedSearch || undefined,
+    category: category === "all" ? undefined : category,
+    stock: level === "all" ? undefined : (level as "in" | "out" | "low"),
+    status: "active",
+    page,
+    page_size: PAGE_SIZE,
+    sort_by: "name",
   });
+  const categories = useCategories();
+  // Aggregate snapshot over the whole active catalog for the stat cards.
+  const snapshot = useProducts({ status: "active", page_size: 200, sort_by: "name" });
+
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const allProducts = snapshot.data?.items ?? [];
+
+  const lowCount = allProducts.filter((p) => p.stock > 0 && p.stock <= p.reorder_level).length;
+  const outCount = allProducts.filter((p) => p.stock <= 0).length;
+  const healthyCount = allProducts.length - lowCount - outCount;
+  const stockValue = allProducts.reduce((s, p) => s + p.stock * p.cost_price, 0);
 
   return (
     <div>
-      <PageHeader title="Inventory" description="Live stock levels across shop floor and yard" />
+      <PageHeader
+        kicker="Inventory · stock control"
+        title="Inventory"
+        description="Live stock levels across shop floor and yard, straight from the register"
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Stock value (cost)" value={currency(stockValue)} icon={<Warehouse className="h-4 w-4" />} />
-        <StatCard title="Healthy items" value={String(healthy.length)} hint="Above reorder level" tone="positive" icon={<Boxes className="h-4 w-4" />} />
-        <StatCard title="Low stock" value={String(low.length)} hint="Reorder soon" tone="warning" icon={<AlertTriangle className="h-4 w-4" />} />
-        <StatCard title="Out of stock" value={String(out.length)} hint="Blocked in POS" tone="negative" icon={<PackageX className="h-4 w-4" />} />
+        <StatCard
+          title="Stock value at cost"
+          value={currency(stockValue)}
+          hint={`${allProducts.length} active product(s)`}
+          icon={<Warehouse className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Healthy items"
+          value={String(healthyCount)}
+          hint="Above reorder level"
+          tone="positive"
+          icon={<Boxes className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Low stock"
+          value={String(lowCount)}
+          hint="At or below reorder level"
+          tone={lowCount > 0 ? "warning" : "positive"}
+          icon={<AlertTriangle className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Out of stock"
+          value={String(outCount)}
+          hint="Cannot be sold at the register"
+          tone={outCount > 0 ? "negative" : "positive"}
+          icon={<PackageX className="h-4 w-4" />}
+        />
       </div>
 
-      <div className="mt-4">
+      <div className="mt-6">
         <Toolbar
-          searchPlaceholder="Search product, SKU or location…"
+          searchPlaceholder="Search product, SKU or shelf…"
           search={search}
           onSearchChange={setSearch}
           filters={
-            <FilterSelect id="filter-inv-level" value={level} onValueChange={setLevel} options={["healthy", "low", "out"]} allLabel="Any stock level" />
+            <>
+              <FilterSelect
+                id="filter-inv-level"
+                value={level}
+                onValueChange={setLevel}
+                options={[
+                  { value: "low", label: "Low stock" },
+                  { value: "out", label: "Out of stock" },
+                  { value: "in", label: "In stock" },
+                ]}
+                allLabel="Any stock level"
+              />
+              <FilterSelect
+                id="filter-inv-category"
+                value={category}
+                onValueChange={setCategory}
+                options={(categories.data?.items ?? []).map((c) => c.name)}
+                allLabel="All categories"
+              />
+            </>
           }
         >
-          <span className="text-sm text-muted-foreground">{filtered.length} items</span>
+          <span className="text-sm text-muted-foreground">
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : `${total} item(s)`}
+          </span>
         </Toolbar>
       </div>
 
-      <div className="rounded-lg border bg-card shadow-sm">
+      <div className="rounded-md border bg-card shadow-plate">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Product</TableHead>
               <TableHead>SKU</TableHead>
-              <TableHead>Location</TableHead>
+              <TableHead>Shelf</TableHead>
               <TableHead className="text-right">On hand</TableHead>
               <TableHead className="w-48">Level</TableHead>
               <TableHead className="text-right">Reorder at</TableHead>
-              <TableHead className="text-right">Stock value</TableHead>
+              <TableHead className="text-right">Value at cost</TableHead>
               <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.length === 0 && <EmptyRow colSpan={8} message="No inventory items match the current filters." />}
-            {filtered.map((p) => {
-              const pct = Math.min(100, (p.stock / Math.max(p.reorderLevel * 3, 1)) * 100);
-              const state = p.stock === 0 ? "out" : p.stock <= p.reorderLevel ? "low" : "ok";
+            {isLoading && <EmptyRow colSpan={8} message="Loading inventory…" />}
+            {isError && (
+              <tr>
+                <td colSpan={8} className="px-3 py-10 text-center text-sm text-destructive">
+                  Could not load inventory: {(error as Error)?.message}{" "}
+                  <Button variant="link" size="sm" onClick={() => refetch()}>
+                    Retry
+                  </Button>
+                </td>
+              </tr>
+            )}
+            {!isLoading && !isError && items.length === 0 && (
+              <EmptyRow colSpan={8} message="No inventory items match the current filters." />
+            )}
+            {items.map((p) => {
+              const pct = Math.min(100, (p.stock / Math.max(p.reorder_level * 3, 1)) * 100);
+              const state = p.stock <= 0 ? "out" : p.stock <= p.reorder_level ? "low" : "ok";
               return (
                 <TableRow key={p.id}>
                   <TableCell>
@@ -79,29 +163,38 @@ export default function Inventory() {
                       {p.name}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{p.sku}</TableCell>
+                  <TableCell className="tnum text-muted-foreground">{p.sku}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{p.location}</Badge>
+                    <Badge variant="secondary">{p.shelf_location || "—"}</Badge>
                   </TableCell>
-                  <TableCell className="text-right font-semibold">{p.stock}</TableCell>
+                  <TableCell className="text-right tnum font-semibold">
+                    {p.stock} <span className="text-xs font-normal text-muted-foreground">{p.unit}</span>
+                  </TableCell>
                   <TableCell>
-                    <div className="h-2 w-full rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+                    <div
+                      className="h-2 w-full rounded-full bg-muted"
+                      role="progressbar"
+                      aria-valuenow={Math.round(pct)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Stock level for ${p.name}`}
+                    >
                       <div
                         className={cn(
-                          "h-2 rounded-full",
-                          state === "out" ? "bg-red-500" : state === "low" ? "bg-amber-500" : "bg-emerald-500",
+                          "h-2 rounded-full transition-all",
+                          state === "out" ? "bg-destructive" : state === "low" ? "bg-warning" : "bg-success",
                         )}
                         style={{ width: `${Math.max(pct, 4)}%` }}
                       />
                     </div>
                   </TableCell>
-                  <TableCell className="text-right text-muted-foreground">{p.reorderLevel}</TableCell>
-                  <TableCell className="text-right">{currency(p.stock * p.costPrice)}</TableCell>
+                  <TableCell className="text-right tnum text-muted-foreground">{p.reorder_level}</TableCell>
+                  <TableCell className="text-right tnum">{currency(p.stock * p.cost_price)}</TableCell>
                   <TableCell>
                     {state === "out" ? (
-                      <StatusBadge status="out of stock" className="bg-red-100 text-red-800" />
+                      <StatusBadge status="inactive" className="border-destructive/30 bg-destructive/10 text-destructive" />
                     ) : state === "low" ? (
-                      <StatusBadge status="low stock" className="bg-amber-100 text-amber-800" />
+                      <StatusBadge status="pending" />
                     ) : (
                       <StatusBadge status="active" />
                     )}
@@ -113,9 +206,17 @@ export default function Inventory() {
         </Table>
       </div>
 
+      {!isLoading && !isError && total > 0 && (
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
+      )}
+
       <p className="mt-4 text-xs text-muted-foreground">
-        Stock levels update automatically from sales, goods receipts, returns and manual adjustments.
-        Reorder suggestions appear on the <Link to="/purchase-orders" className="text-primary underline">Purchase Orders</Link> page.
+        Stock updates automatically from register sales, goods receipts and manual adjustments. Reorder
+        suggestions appear on the{" "}
+        <Link to="/purchase-orders" className="text-primary underline">
+          Purchase Orders
+        </Link>{" "}
+        page.
       </p>
     </div>
   );

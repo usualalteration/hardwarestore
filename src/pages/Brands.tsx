@@ -24,9 +24,10 @@ export default function Brands() {
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<CatalogBrand | null>(null);
   const [form, setForm] = React.useState(emptyForm);
+  const [formError, setFormError] = React.useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = React.useState<CatalogBrand | null>(null);
 
-  const { data, isLoading, isError, error } = useBrands({
+  const { data, isLoading, isError, error, refetch } = useBrands({
     q: debouncedSearch || undefined,
     limit: 200,
   });
@@ -42,6 +43,7 @@ export default function Brands() {
   const openNew = () => {
     setEditing(null);
     setForm(emptyForm);
+    setFormError(null);
     setModalOpen(true);
   };
 
@@ -54,12 +56,14 @@ export default function Brands() {
       contact_phone: b.contact_phone ?? "",
       notes: b.notes ?? "",
     });
+    setFormError(null);
     setModalOpen(true);
   };
 
   const save = async () => {
+    setFormError(null);
     if (!form.name.trim()) {
-      toast.error("Brand name is required.");
+      setFormError("Brand name is required.");
       return;
     }
     const payload = {
@@ -79,7 +83,7 @@ export default function Brands() {
       }
       setModalOpen(false);
     } catch (e) {
-      toast.error((e as Error).message);
+      setFormError((e as Error).message || "Save failed.");
     }
   };
 
@@ -90,7 +94,7 @@ export default function Brands() {
       toast.success(`Brand “${archiveTarget.name}” archived`);
       setArchiveTarget(null);
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error((e as Error).message || "Could not archive the brand.");
     }
   };
 
@@ -99,6 +103,7 @@ export default function Brands() {
   return (
     <div>
       <PageHeader
+        kicker="Catalog · makers"
         title="Brands"
         description={isLoading ? "Loading brands…" : `${data?.total ?? 0} supplier brands represented in the catalog`}
         actions={<NewButton label="New brand" onClick={openNew} />}
@@ -110,7 +115,7 @@ export default function Brands() {
         </span>
       </Toolbar>
 
-      <div className="rounded-lg border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-md border bg-card shadow-plate">
         <Table>
           <TableHeader>
             <TableRow>
@@ -125,7 +130,14 @@ export default function Brands() {
           <TableBody>
             {isLoading && <EmptyRow colSpan={6} message="Loading brands…" />}
             {isError && (
-              <EmptyRow colSpan={6} message={`Could not load brands: ${(error as Error)?.message}`} />
+              <tr>
+                <td colSpan={6} className="px-3 py-10 text-center text-sm text-destructive">
+                  Could not load brands: {(error as Error)?.message}{" "}
+                  <Button variant="link" size="sm" onClick={() => refetch()}>
+                    Retry
+                  </Button>
+                </td>
+              </tr>
             )}
             {!isLoading && !isError && items.length === 0 && (
               <EmptyRow colSpan={6} message="No brands match the search." />
@@ -134,33 +146,27 @@ export default function Brands() {
               <TableRow key={b.id}>
                 <TableCell>
                   <span className="flex items-center gap-2 font-medium">
-                    <Hammer className="h-4 w-4 text-muted-foreground" /> {b.name}
+                    <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-muted">
+                      <Hammer className="h-3.5 w-3.5 text-muted-foreground" />
+                    </span>
+                    {b.name}
+                    <span className="tnum text-xs text-muted-foreground">#{b.id}</span>
                   </span>
                 </TableCell>
                 <TableCell>{b.country || "—"}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {b.contact_email || b.contact_phone || "—"}
                 </TableCell>
-                <TableCell className="text-right">{b.product_count ?? 0}</TableCell>
+                <TableCell className="text-right tnum">{b.product_count ?? 0}</TableCell>
                 <TableCell>
                   <StatusBadge status={b.is_active ? "active" : "inactive"} />
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Edit ${b.name}`}
-                      onClick={() => openEdit(b)}
-                    >
+                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${b.name}`} onClick={() => openEdit(b)}>
                       <Pencil />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Archive ${b.name}`}
-                      onClick={() => setArchiveTarget(b)}
-                    >
+                    <Button variant="ghost" size="icon-sm" aria-label={`Archive ${b.name}`} onClick={() => setArchiveTarget(b)}>
                       <Archive />
                     </Button>
                   </div>
@@ -174,10 +180,13 @@ export default function Brands() {
       <FormModal
         open={modalOpen}
         onOpenChange={setModalOpen}
+        kicker="Catalog · makers"
         title={editing ? `Edit brand ${editing.name}` : "New brand"}
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
             <Button onClick={save} disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {editing ? "Save changes" : "Create brand"}
@@ -185,6 +194,11 @@ export default function Brands() {
           </>
         }
       >
+        {formError && (
+          <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
+            {formError}
+          </p>
+        )}
         <div className="grid gap-4">
           <Field id="brand-name" label="Brand name">
             <Input
@@ -238,6 +252,7 @@ export default function Brands() {
       <FormModal
         open={archiveTarget !== null}
         onOpenChange={(v) => !v && setArchiveTarget(null)}
+        kicker="Catalog · archive"
         title="Archive brand"
         description={
           archiveTarget
@@ -246,7 +261,9 @@ export default function Brands() {
         }
         footer={
           <>
-            <Button variant="outline" onClick={() => setArchiveTarget(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setArchiveTarget(null)}>
+              Cancel
+            </Button>
             <Button variant="destructive" onClick={confirmArchive} disabled={archive.isPending}>
               {archive.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Archive brand

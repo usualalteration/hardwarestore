@@ -17,6 +17,7 @@ import {
 import { ProductCard } from "@/components/ProductCard";
 import { useBarcodeLookup, useCategories, useProducts } from "@/hooks/useCatalog";
 import type { CatalogProduct } from "@/lib/catalogApi";
+import { useDebounced } from "@/components/Pagination";
 import { cn } from "@/lib/utils";
 
 export function ProductSelector({
@@ -33,10 +34,11 @@ export function ProductSelector({
   const [search, setSearch] = React.useState("");
   const [category, setCategory] = React.useState("all");
   const searchRef = React.useRef<HTMLInputElement>(null);
+  const debouncedSearch = useDebounced(search.trim());
   const barcodeLookup = useBarcodeLookup();
 
   const { data, isLoading, isError, error } = useProducts({
-    q: search.trim() || undefined,
+    q: debouncedSearch || undefined,
     category: category === "all" ? undefined : category,
     status: "active",
     page_size: 200,
@@ -114,7 +116,7 @@ export function ProductSelector({
           </p>
         )}
         {isError && (
-          <p className="col-span-full py-12 text-center text-sm text-red-600">
+          <p className="col-span-full py-12 text-center text-sm text-destructive">
             Could not load products: {(error as Error)?.message}
           </p>
         )}

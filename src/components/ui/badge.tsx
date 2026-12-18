@@ -3,19 +3,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Spec-plate chip: mono micro-capsule with a colored status dot.
+ * Used everywhere for statuses, kinds and counters.
+ */
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] whitespace-nowrap transition-colors",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive: "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground",
-        success: "border-transparent bg-emerald-100 text-emerald-800",
-        warning: "border-transparent bg-amber-100 text-amber-800",
-        info: "border-transparent bg-sky-100 text-sky-800",
-        muted: "border-transparent bg-slate-100 text-slate-600",
+        default: "border-primary/30 bg-primary/10 text-primary",
+        secondary: "border-border bg-secondary text-secondary-foreground",
+        destructive: "border-destructive/30 bg-destructive/10 text-destructive",
+        outline: "border-border text-foreground",
+        success: "border-[hsl(152_58%_34%_/_0.3)] bg-[hsl(152_58%_34%_/_0.1)] text-[hsl(152_58%_30%)]",
+        warning: "border-[hsl(36_92%_38%_/_0.35)] bg-[hsl(36_92%_38%_/_0.12)] text-[hsl(36_92%_32%)]",
+        info: "border-[hsl(207_72%_38%_/_0.3)] bg-[hsl(207_72%_38%_/_0.1)] text-[hsl(207_72%_34%)]",
+        muted: "border-border bg-muted text-muted-foreground",
       },
     },
     defaultVariants: {
@@ -24,12 +28,32 @@ const badgeVariants = cva(
   },
 );
 
+const dotClass: Record<string, string> = {
+  default: "bg-primary",
+  destructive: "bg-destructive",
+  success: "bg-[hsl(152_58%_34%)]",
+  warning: "bg-[hsl(36_92%_38%)]",
+  info: "bg-[hsl(207_72%_38%)]",
+  muted: "bg-muted-foreground",
+};
+
 export interface BadgeProps
   extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {}
+    VariantProps<typeof badgeVariants> {
+  /** Show a leading status dot (default on for status-like variants). */
+  withDot?: boolean;
+}
 
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
+function Badge({ className, variant, withDot, ...props }: BadgeProps) {
+  const showDot = withDot ?? ["success", "warning", "destructive", "info"].includes(variant ?? "");
+  return (
+    <div className={cn(badgeVariants({ variant }), className)} {...props}>
+      {showDot && (
+        <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", dotClass[variant ?? "default"] ?? "bg-primary")} />
+      )}
+      {props.children}
+    </div>
+  );
 }
 
 export { Badge, badgeVariants };

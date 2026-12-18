@@ -1,8 +1,6 @@
 import * as React from "react";
-import { ArrowLeftRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EmptyRow, FilterSelect, PageHeader, StatusBadge, Toolbar } from "@/components/erp";
+import { DemoBadge, EmptyRow, FilterSelect, PageHeader, StatusBadge, Toolbar } from "@/components/erp";
 import { stockMovements } from "@/lib/mockData";
 import { cn } from "@/lib/utils";
 
@@ -22,31 +20,39 @@ export default function StockMovements() {
   return (
     <div>
       <PageHeader
+        kicker="Inventory · audit trail"
         title="Stock Movements"
-        description="Full audit trail of every stock change"
-        actions={
-          <Button variant="outline" onClick={() => setType("adjustment")}>
-            <ArrowLeftRight /> New adjustment
-          </Button>
-        }
-      />
+        description="Full audit trail of every stock change, posted by the register"
+        actions={<DemoBadge label="Demo data" />}
+      >
+        <p className="max-w-2xl text-xs text-muted-foreground">
+          Movements posted by register sales are written to the backend ledger; the movements reader
+          module ships next and will list them live.
+        </p>
+      </PageHeader>
 
       <Toolbar
         searchPlaceholder="Search product, SKU or reference…"
         search={search}
         onSearchChange={setSearch}
         filters={
-          <FilterSelect id="filter-mv-type" value={type} onValueChange={setType} options={["receipt", "sale", "return", "adjustment", "transfer"]} allLabel="Any movement type" />
+          <FilterSelect
+            id="filter-mv-type"
+            value={type}
+            onValueChange={setType}
+            options={["receipt", "sale", "return", "adjustment", "transfer"]}
+            allLabel="Any movement type"
+          />
         }
       >
-        <span className="text-sm text-muted-foreground">{filtered.length} movements</span>
+        <span className="text-sm text-muted-foreground">{filtered.length} movement(s)</span>
       </Toolbar>
 
-      <div className="rounded-lg border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-md border bg-card shadow-plate">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date & time</TableHead>
+              <TableHead>Date &amp; time</TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Product</TableHead>
               <TableHead>SKU</TableHead>
@@ -59,16 +65,21 @@ export default function StockMovements() {
             {filtered.length === 0 && <EmptyRow colSpan={7} message="No stock movements match the current filters." />}
             {filtered.map((m) => (
               <TableRow key={m.id}>
-                <TableCell className="text-muted-foreground">{m.date}</TableCell>
+                <TableCell className="whitespace-nowrap tnum text-muted-foreground">{m.date}</TableCell>
                 <TableCell>
                   <StatusBadge status={m.type} />
                 </TableCell>
                 <TableCell className="max-w-[260px] truncate font-medium">{m.product}</TableCell>
-                <TableCell className="text-muted-foreground">{m.sku}</TableCell>
-                <TableCell className={cn("text-right font-semibold", m.qty > 0 ? "text-emerald-600" : "text-red-600")}>
+                <TableCell className="tnum text-muted-foreground">{m.sku}</TableCell>
+                <TableCell
+                  className={cn(
+                    "text-right tnum font-semibold",
+                    m.qty > 0 ? "text-[hsl(152_58%_34%)]" : "text-destructive",
+                  )}
+                >
                   {m.qty > 0 ? `+${m.qty}` : m.qty}
                 </TableCell>
-                <TableCell className="font-mono text-xs">{m.reference}</TableCell>
+                <TableCell className="tnum text-xs">{m.reference}</TableCell>
                 <TableCell>{m.user}</TableCell>
               </TableRow>
             ))}

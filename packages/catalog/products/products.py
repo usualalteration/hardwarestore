@@ -600,16 +600,63 @@ def update_product(cur, product_id, data, user_id):
     log("product updated", id=product_id)
 
 
-def delete_product(cur, product_id, user_id):
+def delete_product(cur, product_id, user_id, purge=False):
+    """Soft-archive the product, or permanently delete it when purge=True.
+
+    A purge is only allowed when the product has no transactional history
+    (movements, sale/return/quote/PO/GRN lines); otherwise the client is
+    told to archive instead. Owned rows (images, variants, barcodes, codes,
+    packages, inventory stock) are removed with the product via cascade or
+    explicitly.
+    """
+    if not purge:
+        cur.execute(
+            "UPDATE products SET deleted_at = now(), is_active = FALSE "
+            "WHERE id = %s AND deleted_at IS NULL",
+            (product_id,),
+        )
+        if cur.rowcount == 0:
+            raise ValidationError("product not found")
+        audit(cur, user_id, "product.delete", product_id, {})
+        log("product archived", id=product_id)
+        return {"archived": product_id}
+
     cur.execute(
-        "UPDATE products SET deleted_at = now(), is_active = FALSE "
-        "WHERE id = %s AND deleted_at IS NULL",
+        "SELECT id FROM products WHERE id = %s AND deleted_at IS NULL",
         (product_id,),
     )
-    if cur.rowcount == 0:
-        raise ValidationError("product not found")
-    audit(cur, user_id, "product.delete", product_id, {})
-    log("product archived", id=product_id)
+    if not cur.fetchone():
+        cur.execute("SELECT id FROM products WHERE id = %s", (product_id,))
+        if not cur.fetchone():
+            raise ValidationError("product not found")
+        raise ValidationError(
+            "product is already archived; restore it before deleting")
+
+    history = []
+    checks = [
+        ("inventory_movements", "stock movements"),
+        ("sale_items", "sales"),
+        ("return_items", "returns"),
+        ("quote_items", "quotes"),
+        ("purchase_order_items", "purchase orders"),
+        ("goods_receipt_items", "goods receipts"),
+    ]
+    for table, label in checks:
+        cur.execute(f"SELECT 1 FROM {table} WHERE product_id = %s LIMIT 1", (product_id,))
+        if cur.fetchone():
+            history.append(label)
+    if history:
+        raise ValidationError(
+            "product has history (" + ", ".join(history) + ") "
+            "and cannot be deleted; archive it instead to keep the history intact")
+
+    # Owned stock state; safe to drop together with the product.
+    cur.execute("DELETE FROM inventory WHERE product_id = %s", (product_id,))
+    # Images, variants, barcodes, codes and packages follow via ON DELETE CASCADE.
+    cur.execute("DELETE FROM products WHERE id = %s", (product_id,))
+    audit(cur, user_id, "product.purge", product_id, {})
+    log("product deleted permanently", id=product_id)
+    return {"deleted": product_id, "purged": True}
 
 
 def main(args, ctx=None):
@@ -651,11 +698,12 @@ def main(args, ctx=None):
             route_id = request_route_id(args, data)
             if not route_id or not route_id.isdigit():
                 raise ValidationError("product id is required")
+            purge = data.get("purge") in (True, "true", "1", 1)
             with conn.transaction():
                 with conn.cursor() as cur:
                     product_id = to_int(route_id, "id")
-                    delete_product(cur, product_id, user_id)
-                    return ok({"archived": product_id})
+                    result = delete_product(cur, product_id, user_id, purge=purge)
+                    return ok(result)
 
         return fail(f"method not allowed: {method}")
     except ValidationError as e:

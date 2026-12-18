@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Pencil, Plus, ScanBarcode, Trash2 } from "lucide-react";
+import { Loader2, Pencil, ScanBarcode, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -122,18 +122,19 @@ export default function Barcodes() {
   return (
     <div>
       <PageHeader
+        kicker="Inventory · labeling"
         title="Barcode Management"
         description={
           isLoading
             ? "Loading barcodes…"
-            : `${data?.total ?? 0} barcode labels registered · EAN-13, Code-128, QR`
+            : `${data?.total ?? 0} barcode label(s) registered · EAN-13, Code-128, QR`
         }
         actions={<NewButton label="Assign barcode" onClick={openNew} />}
       />
 
       {/* Scan / enter a barcode to open the matching product. Works with
           keyboard-wedge scanners (types the code, appends Enter). */}
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 shadow-sm">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border bg-card p-3 shadow-plate">
         <ScanBarcode className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-[260px] flex-1">
           <BarcodeScan
@@ -165,7 +166,7 @@ export default function Barcodes() {
         </span>
       </Toolbar>
 
-      <div className="rounded-lg border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-md border bg-card shadow-plate">
         <Table>
           <TableHeader>
             <TableRow>
@@ -189,7 +190,7 @@ export default function Barcodes() {
             {items.map((b) => (
               <TableRow key={b.id}>
                 <TableCell>
-                  <span className="flex items-center gap-2 font-medium">
+                  <span className="flex items-center gap-2 tnum font-medium">
                     <ScanBarcode className="h-4 w-4 text-muted-foreground" /> {b.id}
                   </span>
                 </TableCell>
@@ -202,8 +203,8 @@ export default function Barcodes() {
                     {b.product_name}
                   </button>
                 </TableCell>
-                <TableCell className="text-muted-foreground">{b.product_sku}</TableCell>
-                <TableCell className="font-mono text-xs">{b.code}</TableCell>
+                <TableCell className="tnum text-muted-foreground">{b.product_sku}</TableCell>
+                <TableCell className="tnum text-xs">{b.code}</TableCell>
                 <TableCell>
                   <span className="flex items-center gap-1">
                     <Badge variant="secondary">{b.symbology}</Badge>
@@ -217,7 +218,7 @@ export default function Barcodes() {
                   <div className="flex justify-end gap-1">
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       aria-label={`Edit barcode ${b.code}`}
                       onClick={() => openEdit(b)}
                     >
@@ -225,7 +226,7 @@ export default function Barcodes() {
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       aria-label={`Remove barcode ${b.code}`}
                       onClick={() => setDeleteTarget(b)}
                     >
@@ -243,6 +244,7 @@ export default function Barcodes() {
       <FormModal
         open={modalOpen}
         onOpenChange={setModalOpen}
+        kicker="Inventory · labeling"
         title={editing ? `Edit barcode ${editing.code}` : "Assign barcode"}
         description="Attach an EAN-13, Code-128 or QR code to a product. Scanning it anywhere in the app opens the product."
         footer={
@@ -291,12 +293,12 @@ export default function Barcodes() {
               </SelectContent>
             </Select>
           </Field>
-          <label className="flex items-center gap-2 text-sm">
+          <label htmlFor="barcode-primary" className="flex items-center gap-2 text-sm">
             <input
               id="barcode-primary"
               name="is_primary"
               type="checkbox"
-              className="h-4 w-4"
+              className="h-4 w-4 rounded border-input"
               checked={form.is_primary}
               onChange={(e) => setForm((f) => ({ ...f, is_primary: e.target.checked }))}
             />
@@ -309,6 +311,7 @@ export default function Barcodes() {
       <FormModal
         open={deleteTarget !== null}
         onOpenChange={(v) => !v && setDeleteTarget(null)}
+        kicker="Inventory · labeling"
         title="Remove barcode"
         description={
           deleteTarget

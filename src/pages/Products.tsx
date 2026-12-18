@@ -94,8 +94,9 @@ export default function Products() {
   const [form, setForm] = React.useState<ProductForm>(emptyForm);
   const [variants, setVariants] = React.useState<VariantRow[]>([]);
   const [archiveTarget, setArchiveTarget] = React.useState<CatalogProduct | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<CatalogProduct | null>(null);
 
-  const { create, update, archive } = useProductMutations();
+  const { create, update, archive, remove } = useProductMutations();
   const categories = useCategories();
   const brands = useBrands();
   const units = useUnits();
@@ -252,6 +253,19 @@ export default function Products() {
     }
   };
 
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await remove.mutateAsync(deleteTarget.id);
+      toast.success(`Product ${deleteTarget.sku} permanently deleted`);
+      setDeleteTarget(null);
+    } catch (e) {
+      toast.error((e as Error).message, {
+        description: "Products with sales or movement history can only be archived.",
+      });
+    }
+  };
+
   const set = (key: keyof ProductForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -267,11 +281,12 @@ export default function Products() {
   return (
     <div>
       <PageHeader
+        kicker="Catalog · articles"
         title="Products"
         description={
           isLoading
             ? "Loading catalog…"
-            : `${total} products ${status === "archived" ? "archived" : "in the catalog"}`
+            : `${total} product(s) ${status === "archived" ? "archived" : "in the catalog"}`
         }
         actions={<NewButton label="New product" onClick={openNew} />}
       />
@@ -285,40 +300,56 @@ export default function Products() {
             <FilterSelect
               id="filter-category"
               value={category}
-              onValueChange={(v) => { setCategory(v); setPage(1); }}
+              onValueChange={(v) => {
+                setCategory(v);
+                setPage(1);
+              }}
               options={(categories.data?.items ?? []).map((c) => c.name)}
               allLabel="All categories"
             />
             <FilterSelect
               id="filter-brand"
               value={brand}
-              onValueChange={(v) => { setBrand(v); setPage(1); }}
+              onValueChange={(v) => {
+                setBrand(v);
+                setPage(1);
+              }}
               options={(brands.data?.items ?? []).map((b) => b.name)}
               allLabel="All brands"
             />
             <FilterSelect
               id="filter-stock"
               value={stock}
-              onValueChange={(v) => { setStock(v); setPage(1); }}
-              options={["in", "out", "low"]}
+              onValueChange={(v) => {
+                setStock(v);
+                setPage(1);
+              }}
+              options={[
+                { value: "in", label: "In stock" },
+                { value: "low", label: "Low stock" },
+                { value: "out", label: "Out of stock" },
+              ]}
               allLabel="Any stock"
             />
             <FilterSelect
               id="filter-status"
               value={status}
-              onValueChange={(v) => { setStatus(v); setPage(1); }}
-              options={["active", "archived"]}
+              onValueChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+              options={[{ value: "active", label: "Active" }, { value: "archived", label: "Archived" }]}
               allLabel="Any status"
             />
           </>
         }
       >
         <span className="text-sm text-muted-foreground">
-          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : `${total} results`}
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : `${total} result(s)`}
         </span>
       </Toolbar>
 
-      <div className="rounded-lg border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-md border bg-card shadow-plate">
         <Table>
           <TableHeader>
             <TableRow>
@@ -346,49 +377,56 @@ export default function Products() {
             {items.map((p) => (
               <TableRow key={p.id}>
                 <TableCell>
-                  <ProductImageBox product={p} className="h-10 w-10 border" />
+                  <ProductImageBox product={p} className="h-10 w-10 rounded-sm border" />
                 </TableCell>
                 <TableCell>
                   <Link to={`/products/${p.id}`} className="font-medium hover:text-primary hover:underline">
                     {p.name}
                   </Link>
-                  <p className="text-xs text-muted-foreground">{p.shelf_location || "—"}</p>
+                  <p className="tnum text-xs text-muted-foreground">{p.shelf_location || "—"}</p>
                 </TableCell>
-                <TableCell className="font-mono text-xs">{p.sku}</TableCell>
+                <TableCell className="tnum text-xs">{p.sku}</TableCell>
                 <TableCell>{p.category || "—"}</TableCell>
                 <TableCell className="max-w-[140px] truncate">
                   {p.brand || <span className="text-muted-foreground">— unknown</span>}
                 </TableCell>
-                <TableCell className="font-mono text-xs">
+                <TableCell className="tnum text-xs">
                   {p.primary_barcode || <span className="text-muted-foreground">—</span>}
                 </TableCell>
-                <TableCell className="text-right text-muted-foreground">{currency(p.cost_price)}</TableCell>
-                <TableCell className="text-right font-medium">{currency(p.sale_price)}</TableCell>
-                <TableCell className="text-right">
-                  <span className={p.stock <= p.reorder_level ? "font-bold text-amber-600" : ""}>
-                    {p.stock}
-                  </span>
+                <TableCell className="text-right tnum text-muted-foreground">{currency(p.cost_price)}</TableCell>
+                <TableCell className="text-right tnum font-medium">{currency(p.sale_price)}</TableCell>
+                <TableCell className="text-right tnum">
+                  <span className={p.stock <= p.reorder_level ? "font-bold text-warning" : ""}>{p.stock}</span>
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={p.is_active ? "active" : "inactive"} />
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon" asChild aria-label={`View ${p.name}`}>
+                    <Button variant="ghost" size="icon-sm" asChild aria-label={`View ${p.name}`}>
                       <Link to={`/products/${p.id}`}>
                         <Eye />
                       </Link>
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`}>
+                    <Button variant="ghost" size="icon-sm" onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`}>
                       <Pencil />
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       onClick={() => setArchiveTarget(p)}
                       aria-label={`Archive ${p.name}`}
                     >
                       <Archive />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => setDeleteTarget(p)}
+                      aria-label={`Delete ${p.name}`}
+                    >
+                      <Trash2 />
                     </Button>
                   </div>
                 </TableCell>
@@ -401,7 +439,8 @@ export default function Products() {
       {/* Pagination */}
       <div className="mt-4 flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Page {page} of {totalPages} · {total} products
+          Page <span className="tnum font-medium text-foreground">{page}</span> of{" "}
+          <span className="tnum font-medium text-foreground">{totalPages}</span> · {total} product(s)
         </p>
         <div className="flex items-center gap-2">
           <Button
@@ -427,6 +466,8 @@ export default function Products() {
       <FormModal
         open={modalOpen}
         onOpenChange={setModalOpen}
+        wide
+        kicker="Catalog · article record"
         title={editing ? `Edit product ${editing.sku}` : "New product"}
         description={
           editing
@@ -503,7 +544,7 @@ export default function Products() {
           <Field id="product-sale" label="Sale price (€)">
             <Input id="product-sale" name="sale_price" type="number" min={0} step="0.01" value={form.sale_price} onChange={set("sale_price")} />
           </Field>
-          <Field id="product-min-sale" label="Minimum selling price (€)">
+          <Field id="product-min-sale" label="Minimum selling price (€)" hint="Floor price — sales cannot go below it.">
             <Input
               id="product-min-sale"
               name="min_sale_price"
@@ -512,7 +553,7 @@ export default function Products() {
               step="0.01"
               value={form.min_sale_price}
               onChange={set("min_sale_price")}
-              placeholder="Floor price — sales cannot go below it"
+              placeholder="0.00"
             />
           </Field>
           <Field id="product-tax" label="VAT rate (%)">
@@ -524,14 +565,8 @@ export default function Products() {
           <Field id="product-barcode" label="Barcode">
             <Input id="product-barcode" name="barcode" value={form.barcode} onChange={set("barcode")} placeholder="e.g. 5901234123457" />
           </Field>
-          <Field id="product-codes" label="Alternative product codes">
-            <Input
-              id="product-codes"
-              name="codes"
-              value={form.codes}
-              onChange={set("codes")}
-              placeholder="Comma-separated, e.g. ALT-001, MF-99887"
-            />
+          <Field id="product-codes" label="Alternative product codes" hint="Comma-separated, e.g. ALT-001, MF-99887">
+            <Input id="product-codes" name="codes" value={form.codes} onChange={set("codes")} placeholder="ALT-001, MF-99887" />
           </Field>
           <Field id="product-image" label="Image URL">
             <Input id="product-image" name="image" value={form.image} onChange={set("image")} placeholder="/products/tool-01.png" />
@@ -539,7 +574,7 @@ export default function Products() {
         </div>
 
         {/* Variants: size / color / packaging with per-variant pricing */}
-        <div className="mt-4">
+        <div className="mt-5">
           <div className="mb-2 flex items-center justify-between">
             <div>
               <p className="text-sm font-medium">Variants</p>
@@ -558,7 +593,7 @@ export default function Products() {
           )}
           {variants.length > 0 && (
             <div className="space-y-2">
-              <div className="grid grid-cols-[1fr_1fr_1fr_1fr_5rem_5rem_2rem] gap-2 text-xs font-medium text-muted-foreground">
+              <div className="grid grid-cols-[1fr_1fr_1fr_1fr_5rem_5rem_2rem] gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 <span>Variant SKU</span>
                 <span>Size</span>
                 <span>Color</span>
@@ -578,8 +613,8 @@ export default function Products() {
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
+                    size="icon-sm"
+                    className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     aria-label={`Remove variant ${i + 1}`}
                     onClick={() => setVariants((rows) => rows.filter((_, j) => j !== i))}
                   >
@@ -595,7 +630,7 @@ export default function Products() {
           <div className="mt-3 flex items-center gap-3">
             <ProductImageBox
               product={{ image: form.image.trim(), name: form.name || "preview" }}
-              className="h-14 w-14 border"
+              className="h-14 w-14 rounded-sm border"
             />
             <p className="text-xs text-muted-foreground">Image preview</p>
           </div>
@@ -606,6 +641,7 @@ export default function Products() {
       <FormModal
         open={archiveTarget !== null}
         onOpenChange={(v) => !v && setArchiveTarget(null)}
+        kicker="Catalog · archive"
         title="Archive product"
         description={
           archiveTarget
@@ -626,6 +662,36 @@ export default function Products() {
       >
         <p className="text-sm text-muted-foreground">
           Archiving keeps the product's history (sales, stock movements) intact.
+        </p>
+      </FormModal>
+
+      {/* Delete confirmation */}
+      <FormModal
+        open={deleteTarget !== null}
+        onOpenChange={(v) => !v && setDeleteTarget(null)}
+        kicker="Catalog · danger zone"
+        title="Delete product permanently"
+        description={
+          deleteTarget
+            ? `Product ${deleteTarget.sku} (${deleteTarget.name}) will be removed from the database together with its photo, variants, barcodes and stock rows. This cannot be undone.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDelete} disabled={remove.isPending}>
+              {remove.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              Delete permanently
+            </Button>
+          </>
+        }
+      >
+        <p className="rounded-md border border-dashed border-warning/50 bg-warning/5 p-3 text-xs text-muted-foreground">
+          Products that have been sold or moved can only be archived — deleting
+          would break the sales history. If the product has history, the server
+          will refuse the delete and you can archive it instead.
         </p>
       </FormModal>
     </div>

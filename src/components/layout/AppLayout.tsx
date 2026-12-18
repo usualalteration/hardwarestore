@@ -1,5 +1,5 @@
 import * as React from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   Boxes,
@@ -26,11 +26,17 @@ import {
   Bell,
   LogOut,
   ChevronDown,
+  Loader2,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { products, customers } from "@/lib/mockData";
+import { useQuery } from "@tanstack/react-query";
+import { useDebounced } from "@/components/Pagination";
+import { listCustomers, type PartyCustomer } from "@/lib/partiesApi";
+import { listProducts, type CatalogProduct } from "@/lib/catalogApi";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -88,7 +94,7 @@ const navGroups: NavGroup[] = [
     items: [
       { to: "/inventory", label: "Inventory", icon: Boxes },
       { to: "/stock-movements", label: "Stock Movements", icon: ArrowLeftRight },
-      { to: "/barcodes", label: "Barcode Management", icon: ScanBarcode },
+      { to: "/barcodes", label: "Barcode Mgmt", icon: ScanBarcode },
     ],
   },
   {
@@ -104,82 +110,144 @@ const navGroups: NavGroup[] = [
   },
 ];
 
+/** Live search across products (catalog action) and customers (parties action). */
 function GlobalSearch() {
   const navigate = useNavigate();
   const [q, setQ] = React.useState("");
   const [open, setOpen] = React.useState(false);
+  const [focused, setFocused] = React.useState(false);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  const debounced = useDebounced(q.trim(), 250);
 
-  const results = React.useMemo(() => {
-    const term = q.trim().toLowerCase();
-    if (!term) return { products: [], customers: [] };
-    return {
-      products: products
-        .filter(
-          (p) =>
-            p.name.toLowerCase().includes(term) ||
-            p.sku.toLowerCase().includes(term) ||
-            p.barcode.includes(term),
-        )
-        .slice(0, 5),
-      customers: customers
-        .filter((c) => c.name.toLowerCase().includes(term) || c.email.toLowerCase().includes(term))
-        .slice(0, 3),
+  const { data: productData, isLoading: loadingProducts } = useQuery({
+    queryKey: ["search", "products", debounced],
+    queryFn: () =>
+      listProducts({
+        q: debounced,
+        status: "active",
+        page_size: 5,
+        sort_by: "name",
+      }),
+    enabled: debounced.length > 0,
+  });
+  const { data: customerData, isLoading: loadingCustomers } = useQuery({
+    queryKey: ["search", "customers", debounced],
+    queryFn: () =>
+      listCustomers({
+        q: debounced,
+        status: "active",
+        page_size: 3,
+        sort_by: "name",
+      }),
+    enabled: debounced.length > 0,
+  });
+
+  // "/" anywhere focuses the search; Escape closes the dropdown.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+      if (e.key === "Escape") setOpen(false);
     };
-  }, [q]);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
-  const hasResults = results.products.length > 0 || results.customers.length > 0;
+  // Close on outside click.
+  React.useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, []);
+
+  const products: CatalogProduct[] = debounced ? productData?.items ?? [] : [];
+  const customers: PartyCustomer[] = debounced ? customerData?.items ?? [] : [];
+  const hasResults = products.length > 0 || customers.length > 0;
+  const loading = !!debounced && (loadingProducts || loadingCustomers);
+  const showPanel = open && focused && debounced;
+
+  const go = (path: string) => {
+    setQ("");
+    setOpen(false);
+    inputRef.current?.blur();
+    navigate(path);
+  };
 
   return (
-    <div className="relative w-full max-w-md">
+    <div ref={boxRef} className="relative w-full max-w-md">
       <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         id="global-search"
         name="global-search"
-        className="pl-8"
-        placeholder="Search products, SKU, barcode, customers…  (press /)"
+        ref={inputRef}
+        className="pl-8 pr-12"
+        placeholder="Search products, SKU, customers…"
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
           setOpen(true);
         }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        role="combobox"
+        aria-expanded={showPanel}
+        aria-controls="global-search-results"
+        aria-label="Global search"
       />
-      {open && q.trim() && (
-        <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover p-2 shadow-md">
-          {!hasResults && <p className="px-2 py-3 text-sm text-muted-foreground">No matches found.</p>}
-          {results.products.length > 0 && (
+      <kbd className="kbd-hint pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">/</kbd>
+      {showPanel && (
+        <div
+          id="global-search-results"
+          role="listbox"
+          className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-md border bg-popover p-1.5 shadow-raised"
+        >
+          {loading && (
+            <p className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Searching…
+            </p>
+          )}
+          {!loading && !hasResults && (
+            <p className="px-2 py-3 text-sm text-muted-foreground">No matches for “{debounced}”.</p>
+          )}
+          {products.length > 0 && (
             <>
-              <p className="px-2 py-1 text-xs font-semibold uppercase text-muted-foreground">Products</p>
-              {results.products.map((p) => (
+              <p className="plate-label px-2 pb-1 pt-1.5">Products</p>
+              {products.map((p) => (
                 <button
                   key={p.id}
-                  className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
-                  onMouseDown={() => {
-                    setQ("");
-                    navigate(`/products/${p.id}`);
-                  }}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  className="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => go(`/products/${p.id}`)}
                 >
-                  <span className="truncate">{p.name}</span>
-                  <span className="ml-2 shrink-0 text-xs text-muted-foreground">{p.sku}</span>
+                  <span className="min-w-0 truncate">{p.name}</span>
+                  <span className="ml-2 shrink-0 tnum text-xs text-muted-foreground">{p.sku}</span>
                 </button>
               ))}
             </>
           )}
-          {results.customers.length > 0 && (
+          {customers.length > 0 && (
             <>
-              <p className="px-2 py-1 pt-2 text-xs font-semibold uppercase text-muted-foreground">Customers</p>
-              {results.customers.map((c) => (
+              <p className="plate-label px-2 pb-1 pt-2">Customers</p>
+              {customers.map((c) => (
                 <button
                   key={c.id}
-                  className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
-                  onMouseDown={() => {
-                    setQ("");
-                    navigate("/customers");
-                  }}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  className="flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => go(`/customers/${c.id}`)}
                 >
-                  <span className="truncate">{c.name}</span>
-                  <span className="ml-2 shrink-0 text-xs capitalize text-muted-foreground">{c.type}</span>
+                  <span className="min-w-0 truncate">{c.name}</span>
+                  <span className="ml-2 shrink-0 text-xs capitalize text-muted-foreground">{c.kind}</span>
                 </button>
               ))}
             </>
@@ -194,30 +262,40 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <>
       {open && (
-        <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={onClose} aria-hidden="true" />
+        <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" onClick={onClose} aria-hidden="true" />
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-card transition-transform lg:static lg:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full",
+          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-200 lg:static lg:translate-x-0",
+          open ? "translate-x-0 shadow-raised" : "-translate-x-full",
         )}
       >
-        <div className="flex h-14 items-center gap-2 border-b px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Store className="h-4 w-4" />
+        {/* Brand plate */}
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-4">
+          <span className="flex h-9 w-9 items-center justify-center rounded-sm bg-sidebar-primary text-sidebar-primary-foreground shadow-stamped">
+            <Store className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 leading-none">
+            <p className="signage text-lg font-bold text-sidebar-accent-foreground">Hardware Store</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-sidebar-foreground/70">
+              ERP · Milano
+            </p>
           </div>
-          <div className="leading-tight">
-            <p className="text-sm font-bold">HardwareStore</p>
-            <p className="text-[11px] text-muted-foreground">ERP · via Ferri 12, Milano</p>
-          </div>
-          <Button variant="ghost" size="icon" className="ml-auto lg:hidden" onClick={onClose} aria-label="Close menu">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="ml-auto text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:hidden"
+            onClick={onClose}
+            aria-label="Close menu"
+          >
             <X />
           </Button>
         </div>
+
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
           {navGroups.map((group) => (
-            <div key={group.title} className="mb-4">
-              <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div key={group.title} className="mb-4 last:mb-0">
+              <p className="mb-1.5 px-2 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-sidebar-foreground/50">
                 {group.title}
               </p>
               <ul className="space-y-0.5">
@@ -229,19 +307,30 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
                       onClick={onClose}
                       className={({ isActive }) =>
                         cn(
-                          "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
+                          "group relative flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-sm font-medium transition-colors",
                           isActive
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                            : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
                         )
                       }
                     >
-                      <item.icon className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                      {item.badge && (
-                        <Badge variant="secondary" className="ml-auto text-[10px]">
-                          {item.badge}
-                        </Badge>
+                      {({ isActive }) => (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "absolute inset-y-1 left-0 w-[3px] rounded-full transition-opacity",
+                              isActive ? "hazard-bar opacity-100" : "opacity-0",
+                            )}
+                          />
+                          <item.icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                          {item.badge && (
+                            <Badge variant="default" className="ml-auto border-transparent bg-sidebar-primary text-sidebar-primary-foreground">
+                              {item.badge}
+                            </Badge>
+                          )}
+                        </>
                       )}
                     </NavLink>
                   </li>
@@ -250,9 +339,16 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
             </div>
           ))}
         </nav>
-        <div className="border-t p-3 text-[11px] text-muted-foreground">
-          <p className="font-medium text-foreground">Anna Verdi (Admin)</p>
-          <p>Shift: 08:00 – 19:00 · Register 1</p>
+
+        {/* Shift plate */}
+        <div className="shrink-0 border-t border-sidebar-border p-3">
+          <div className="rounded-sm border border-sidebar-border bg-sidebar-accent/60 p-2.5">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/60">
+              Register 1 · Shift
+            </p>
+            <p className="mt-1 text-sm font-medium text-sidebar-accent-foreground">08:00 – 19:00</p>
+            <p className="mt-0.5 text-xs text-sidebar-foreground/60">Anna Verdi · admin</p>
+          </div>
         </div>
       </aside>
     </>
@@ -262,15 +358,55 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [userMenu, setUserMenu] = React.useState(false);
+  const menuRef = React.useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Light/dark workshop mode, persisted locally. The ink sidebar stays dark
+  // in both themes, like a painted shop signboard. First visit defaults to
+  // dark (the workshop at night), unless the OS explicitly prefers light.
+  const [dark, setDark] = React.useState(() => {
+    try {
+      const stored = localStorage.getItem("hw-theme");
+      if (stored === "dark") return true;
+      if (stored === "light") return false;
+      return !window.matchMedia("(prefers-color-scheme: light)").matches;
+    } catch {
+      return true;
+    }
+  });
+  React.useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    try {
+      localStorage.setItem("hw-theme", dark ? "dark" : "light");
+    } catch {
+      /* private mode */
+    }
+  }, [dark]);
+
+  React.useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setUserMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setUserMenu(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   return (
-    <div className="flex min-h-screen bg-muted/40">
+    <div className="flex min-h-screen bg-background">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background px-4">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             className="lg:hidden"
             onClick={() => setSidebarOpen(true)}
             aria-label="Open menu"
@@ -278,20 +414,31 @@ export default function AppLayout() {
             <Menu />
           </Button>
           <GlobalSearch />
-          <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
-              <Bell />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />
+          <div className="ml-auto flex items-center gap-1.5">
+            <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => navigate("/pos")}>
+              <ShoppingCart className="h-3.5 w-3.5" /> New sale
             </Button>
-            <div className="relative">
+            <Button variant="ghost" size="icon-sm" aria-label="Notifications" className="relative">
+              <Bell />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              onClick={() => setDark((v) => !v)}
+            >
+              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+            <div ref={menuRef} className="relative">
               <Button
                 variant="ghost"
-                className="gap-2 pl-2"
+                className="gap-2 pl-1.5"
                 onClick={() => setUserMenu((v) => !v)}
                 aria-haspopup="menu"
                 aria-expanded={userMenu}
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-foreground font-mono text-[11px] font-bold text-background">
                   AV
                 </span>
                 <span className="hidden text-sm sm:inline">Anna Verdi</span>
@@ -299,19 +446,26 @@ export default function AppLayout() {
               </Button>
               {userMenu && (
                 <div
-                  className="absolute right-0 z-50 mt-1 w-48 rounded-md border bg-popover p-1 shadow-md"
+                  className="absolute right-0 z-50 mt-1.5 w-48 overflow-hidden rounded-md border bg-popover p-1 shadow-raised"
                   role="menu"
                 >
                   <button
-                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent"
+                    className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
                     role="menuitem"
-                    onClick={() => setUserMenu(false)}
+                    onClick={() => {
+                      setUserMenu(false);
+                      navigate("/settings");
+                    }}
                   >
-                    <Settings className="h-4 w-4" /> Profile & settings
+                    <Settings className="h-4 w-4" /> Users & settings
                   </button>
                   <button
-                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm text-red-600 hover:bg-accent"
+                    className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-destructive hover:bg-accent"
                     role="menuitem"
+                    onClick={() => {
+                      setUserMenu(false);
+                      navigate("/settings");
+                    }}
                   >
                     <LogOut className="h-4 w-4" /> Sign out
                   </button>
@@ -320,8 +474,10 @@ export default function AppLayout() {
             </div>
           </div>
         </header>
-        <main className="flex-1 p-4 lg:p-6">
-          <Outlet />
+        <main className="bg-blueprint flex-1 px-4 py-6 lg:px-8 lg:py-8">
+          <div key={location.pathname} className="animate-fade-rise mx-auto w-full max-w-[1440px]">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

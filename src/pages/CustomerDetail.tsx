@@ -1,7 +1,6 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -15,7 +14,7 @@ import { currency } from "@/lib/utils";
 
 function AddressBlock({ addr }: { addr: PartyAddress }) {
   return (
-    <div className="text-sm">
+    <div className="rounded-sm border p-2.5 text-sm">
       <p className="flex items-center gap-2 font-medium">
         {addr.label}
         {addr.is_default && <Badge>Default</Badge>}
@@ -69,16 +68,18 @@ export default function CustomerDetail() {
   return (
     <div>
       <PageHeader
+        kicker={`Partners · customer #${customer.id}`}
         title={customer.name}
-        description={`#${customer.id} · ${customer.kind} customer${customer.vat_number ? ` · VAT ${customer.vat_number}` : ""}`}
+        description={`${customer.kind} customer${customer.vat_number ? ` · VAT ${customer.vat_number}` : ""}`}
         backTo="/customers"
         actions={<StatusBadge status={customer.is_active ? "active" : "inactive"} />}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Contact information</CardTitle>
+            <p className="plate-label mt-1">Channels and people</p>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
@@ -108,13 +109,14 @@ export default function CustomerDetail() {
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Billing information</CardTitle>
+            <p className="plate-label mt-1">Terms and addresses</p>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Payment terms</span>
-              <span>{customer.payment_terms_days} days</span>
+              <span className="tnum">{customer.payment_terms_days} days</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Price list</span>
@@ -140,13 +142,14 @@ export default function CustomerDetail() {
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-0">
             <CardTitle>Spending</CardTitle>
+            <p className="plate-label mt-1">Lifetime metrics</p>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Total spent</span>
-              <span className="text-lg font-bold text-emerald-600">{currency(customer.total_spent)}</span>
+              <span className="signage tnum text-2xl font-bold text-[hsl(152_58%_30%)]">{currency(customer.total_spent)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Completed orders</span>
@@ -170,8 +173,9 @@ export default function CustomerDetail() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader>
+        <CardHeader className="space-y-0">
           <CardTitle>Purchase history</CardTitle>
+          <p className="plate-label mt-1">Register sales linked to this account</p>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -192,13 +196,13 @@ export default function CustomerDetail() {
               )}
               {history.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell className="font-mono text-xs">{s.number}</TableCell>
-                  <TableCell>{s.sale_date}</TableCell>
+                  <TableCell className="tnum text-xs">{s.number}</TableCell>
+                  <TableCell className="tnum">{s.sale_date}</TableCell>
                   <TableCell><StatusBadge status={s.status} /></TableCell>
-                  <TableCell className="text-right text-muted-foreground">{currency(s.subtotal)}</TableCell>
-                  <TableCell className="text-right text-muted-foreground">{currency(s.discount)}</TableCell>
-                  <TableCell className="text-right text-muted-foreground">{currency(s.tax_total)}</TableCell>
-                  <TableCell className="text-right font-medium">{currency(s.total)}</TableCell>
+                  <TableCell className="text-right tnum text-muted-foreground">{currency(s.subtotal)}</TableCell>
+                  <TableCell className="text-right tnum text-muted-foreground">{currency(s.discount)}</TableCell>
+                  <TableCell className="text-right tnum text-muted-foreground">{currency(s.tax_total)}</TableCell>
+                  <TableCell className="text-right tnum font-medium">{currency(s.total)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

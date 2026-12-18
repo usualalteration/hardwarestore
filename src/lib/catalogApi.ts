@@ -219,6 +219,16 @@ export function archiveProduct(id: number | string): Promise<{ archived: number 
   return apiFetch<{ archived: number }>(`catalog/products/${id}`, { method: "DELETE" });
 }
 
+/** Permanently delete a product. Only allowed when it has no sales,
+ *  movement, return, quote, PO or goods-receipt history; otherwise the
+ *  server responds with a clear error and the caller should archive instead. */
+export function deleteProduct(id: number | string): Promise<{ deleted: number; purged: boolean }> {
+  return apiFetch<{ deleted: number; purged: boolean }>(`catalog/products/${id}`, {
+    method: "DELETE",
+    body: JSON.stringify({ purge: true }),
+  });
+}
+
 // --- reference data -------------------------------------------------------------
 
 export function listCategories(params: Record<string, unknown> = {}): Promise<{ items: CatalogCategory[]; total: number }> {
@@ -261,6 +271,23 @@ export function updateBarcode(
 
 export function deleteBarcode(id: number | string): Promise<{ id: number; deleted: boolean }> {
   return apiFetch(`catalog/barcodes/${id}`, { method: "DELETE" });
+}
+
+// --- categories ----------------------------------------------------------------
+
+export function createCategory(payload: Record<string, unknown>): Promise<CatalogCategory> {
+  return apiFetch("catalog/categories", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export function updateCategory(
+  id: number | string,
+  payload: Record<string, unknown>,
+): Promise<CatalogCategory> {
+  return apiFetch(`catalog/categories/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+}
+
+export function archiveCategory(id: number | string): Promise<{ id: number; archived: boolean }> {
+  return apiFetch(`catalog/categories/${id}`, { method: "DELETE" });
 }
 
 // --- brands (management CRUD) ------------------------------------------------------

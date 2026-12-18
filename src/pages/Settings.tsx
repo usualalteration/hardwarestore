@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Field, FormModal, NewButton, PageHeader, StatusBadge, Toolbar } from "@/components/erp";
+import { DemoBadge, Field, FormModal, NewButton, PageHeader, StatusBadge, Toolbar } from "@/components/erp";
 import { users as seedUsers, type UserAccount } from "@/lib/mockData";
 
 const roleVariant: Record<string, "default" | "info" | "secondary" | "warning"> = {
@@ -45,18 +45,21 @@ export default function Settings() {
       toast.error("Name and email are required.");
       return;
     }
-    toast.success(`User “${userForm.name}” invited as ${userForm.role} (mock).`);
+    toast.info("Staff invitations arrive with the accounts backend module.", {
+      description: `${userForm.name} would be invited as ${userForm.role}.`,
+    });
     setUserModal(false);
     setUserForm({ name: "", email: "", role: "cashier" });
   };
 
-  const toggleUser = (u: UserAccount) => {
-    toast.success(`User ${u.name} ${u.status === "active" ? "disabled" : "enabled"} (mock).`);
-  };
-
   return (
     <div>
-      <PageHeader title="Users & Settings" description="Staff accounts, store profile and POS behaviour" />
+      <PageHeader
+        kicker="System · administration"
+        title="Users & Settings"
+        description="Staff accounts, store profile and POS behaviour"
+        actions={<DemoBadge label="Demo data" />}
+      />
 
       <Tabs defaultValue="users">
         <TabsList>
@@ -66,15 +69,11 @@ export default function Settings() {
         </TabsList>
 
         <TabsContent value="users">
-          <Toolbar
-            searchPlaceholder="Search users…"
-            search={search}
-            onSearchChange={setSearch}
-          >
+          <Toolbar searchPlaceholder="Search users…" search={search} onSearchChange={setSearch}>
             <NewButton label="Invite user" onClick={() => setUserModal(true)} />
           </Toolbar>
 
-          <div className="rounded-lg border bg-card shadow-sm">
+          <div className="overflow-hidden rounded-md border bg-card shadow-plate">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -86,11 +85,18 @@ export default function Settings() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((u) => (
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-10 text-center">
+                      <p className="plate-label">No users match the search.</p>
+                    </td>
+                  </tr>
+                )}
+                {filtered.map((u: UserAccount) => (
                   <TableRow key={u.id}>
                     <TableCell>
                       <span className="flex items-center gap-2 font-medium">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-foreground font-mono text-[11px] font-bold text-background">
                           {u.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
                         </span>
                         <span>
@@ -104,16 +110,25 @@ export default function Settings() {
                         <ShieldCheck className="mr-1 h-3 w-3" /> {u.role}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{u.lastLogin}</TableCell>
+                    <TableCell className="tnum text-muted-foreground">{u.lastLogin}</TableCell>
                     <TableCell>
                       <StatusBadge status={u.status} />
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" aria-label={`Edit ${u.name}`}>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Edit ${u.name}`}
+                          onClick={() => toast.info("User editing arrives with the accounts backend module.")}
+                        >
                           <Pencil />
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => toggleUser(u)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toast.info("Enable / disable arrives with the accounts backend module.")}
+                        >
                           {u.status === "active" ? "Disable" : "Enable"}
                         </Button>
                       </div>
@@ -160,7 +175,9 @@ export default function Settings() {
                 </Field>
               </div>
               <div className="sm:col-span-2">
-                <Button onClick={() => toast.success("Store profile saved (mock).")}>Save profile</Button>
+                <Button onClick={() => toast.info("The store profile is saved once the settings backend module ships.")}>
+                  Save profile
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -202,13 +219,20 @@ export default function Settings() {
                   <Input id="pos-taxrate" name="taxrate" type="number" defaultValue={22} />
                 </Field>
                 <Field id="pos-receipt" label="Receipt paper width">
-                  <select id="pos-receipt" name="receipt-width" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" defaultValue="80mm">
+                  <select
+                    id="pos-receipt"
+                    name="receipt-width"
+                    className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    defaultValue="80mm"
+                  >
                     <option value="80mm">80 mm</option>
                     <option value="58mm">58 mm</option>
                   </select>
                 </Field>
               </div>
-              <Button onClick={() => toast.success("POS settings saved (mock).")}>Save settings</Button>
+              <Button onClick={() => toast.info("POS settings persist once the settings backend module ships.")}>
+                Save settings
+              </Button>
             </CardContent>
           </Card>
         </TabsContent>
@@ -217,11 +241,14 @@ export default function Settings() {
       <FormModal
         open={userModal}
         onOpenChange={setUserModal}
+        kicker="System · staff"
         title="Invite user"
         description="Send an invitation to a new staff member."
         footer={
           <>
-            <Button variant="outline" onClick={() => setUserModal(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setUserModal(false)}>
+              Cancel
+            </Button>
             <Button onClick={saveUser}>
               <UserPlus /> Send invite
             </Button>
@@ -236,7 +263,13 @@ export default function Settings() {
             <Input id="user-email" name="email" type="email" value={userForm.email} onChange={(e) => setUserForm((f) => ({ ...f, email: e.target.value }))} />
           </Field>
           <Field id="user-role" label="Role">
-            <select id="user-role" name="role" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={userForm.role} onChange={(e) => setUserForm((f) => ({ ...f, role: e.target.value }))}>
+            <select
+              id="user-role"
+              name="role"
+              className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={userForm.role}
+              onChange={(e) => setUserForm((f) => ({ ...f, role: e.target.value }))}
+            >
               <option value="admin">Admin</option>
               <option value="manager">Manager</option>
               <option value="cashier">Cashier</option>

@@ -4,13 +4,8 @@ import { Eye, Loader2, Pencil, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  EmptyRow, Field, FilterSelect, FormModal, NewButton, PageHeader,
-  StatusBadge, Toolbar,
-} from "@/components/erp";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EmptyRow, Field, FilterSelect, FormModal, NewButton, PageHeader, StatusBadge, Toolbar } from "@/components/erp";
 import { Pagination, useDebounced } from "@/components/Pagination";
 import { useSupplierMutations, useSuppliers } from "@/hooks/useParties";
 import { currency } from "@/lib/utils";
@@ -140,10 +135,9 @@ export default function Suppliers() {
   return (
     <div>
       <PageHeader
+        kicker="Partners · supply side"
         title="Suppliers"
-        description={
-          isLoading ? "Loading suppliers…" : `${total} wholesale suppliers and distributors`
-        }
+        description={isLoading ? "Loading suppliers…" : `${total} wholesale supplier(s) and distributors`}
         actions={<NewButton label="New supplier" onClick={openCreate} />}
       />
 
@@ -152,13 +146,19 @@ export default function Suppliers() {
         search={search}
         onSearchChange={setSearch}
         filters={
-          <FilterSelect id="filter-sup-status" value={status} onValueChange={setStatus} options={["active", "archived"]} allLabel="Any status" />
+          <FilterSelect
+            id="filter-sup-status"
+            value={status}
+            onValueChange={setStatus}
+            options={[{ value: "active", label: "Active" }, { value: "archived", label: "Archived" }]}
+            allLabel="Any status"
+          />
         }
       >
-        <span className="text-sm text-muted-foreground">{total} results</span>
+        <span className="text-sm text-muted-foreground">{total} result(s)</span>
       </Toolbar>
 
-      <div className="rounded-lg border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-md border bg-card shadow-plate">
         <Table>
           <TableHeader>
             <TableRow>
@@ -172,18 +172,14 @@ export default function Suppliers() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && (
-              <tr>
-                <td colSpan={7} className="px-3 py-10 text-center text-sm text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" /> Loading suppliers…
-                </td>
-              </tr>
-            )}
+            {isLoading && <EmptyRow colSpan={7} message="Loading suppliers…" />}
             {isError && (
               <tr>
-                <td colSpan={7} className="px-3 py-10 text-center text-sm text-red-600">
+                <td colSpan={7} className="px-3 py-10 text-center text-sm text-destructive">
                   Could not load suppliers: {(error as Error)?.message}{" "}
-                  <Button variant="link" size="sm" onClick={() => refetch()}>Retry</Button>
+                  <Button variant="link" size="sm" onClick={() => refetch()}>
+                    Retry
+                  </Button>
                 </td>
               </tr>
             )}
@@ -191,14 +187,12 @@ export default function Suppliers() {
               <EmptyRow colSpan={7} message="No suppliers match the current filters." />
             )}
             {!isLoading && !isError && items.map((s) => (
-              <TableRow
-                key={s.id}
-                className="cursor-pointer"
-                onClick={() => navigate(`/suppliers/${s.id}`)}
-              >
+              <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/suppliers/${s.id}`)}>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <span className="flex items-center gap-2 font-medium">
-                    <Truck className="h-4 w-4 text-muted-foreground" />
+                    <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-muted">
+                      <Truck className="h-3.5 w-3.5 text-muted-foreground" />
+                    </span>
                     <button
                       type="button"
                       className="text-left hover:underline"
@@ -207,34 +201,27 @@ export default function Suppliers() {
                       {s.name}
                     </button>
                   </span>
-                  <p className="mt-0.5 pl-6 text-xs text-muted-foreground">#{s.id}{s.vat_number ? ` · VAT ${s.vat_number}` : ""}</p>
+                  <p className="mt-0.5 pl-9 tnum text-xs text-muted-foreground">
+                    #{s.id}
+                    {s.vat_number ? ` · VAT ${s.vat_number}` : ""}
+                  </p>
                 </TableCell>
                 <TableCell>
                   <p className="text-sm">{s.email || "—"}</p>
-                  <p className="text-xs text-muted-foreground">{s.phone || "no phone"}</p>
+                  <p className="tnum text-xs text-muted-foreground">{s.phone || "no phone"}</p>
                 </TableCell>
-                <TableCell className="text-right">{s.lead_time_days} days</TableCell>
-                <TableCell className="text-right">{s.order_count}</TableCell>
-                <TableCell className="text-right font-medium">{currency(s.total_purchased)}</TableCell>
+                <TableCell className="text-right tnum">{s.lead_time_days} days</TableCell>
+                <TableCell className="text-right tnum">{s.order_count}</TableCell>
+                <TableCell className="text-right tnum font-medium">{currency(s.total_purchased)}</TableCell>
                 <TableCell>
                   <StatusBadge status={s.is_active ? "active" : "inactive"} />
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`View ${s.name}`}
-                      onClick={() => navigate(`/suppliers/${s.id}`)}
-                    >
+                    <Button variant="ghost" size="icon-sm" aria-label={`View ${s.name}`} onClick={() => navigate(`/suppliers/${s.id}`)}>
                       <Eye />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Edit ${s.name}`}
-                      onClick={() => openEdit(s)}
-                    >
+                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${s.name}`} onClick={() => openEdit(s)}>
                       <Pencil />
                     </Button>
                   </div>
@@ -252,13 +239,16 @@ export default function Suppliers() {
       <FormModal
         open={modalOpen}
         onOpenChange={setModalOpen}
+        kicker="Partners · account record"
         title={editing ? `Edit supplier #${editing.id}` : "New supplier"}
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
             <Button onClick={save} disabled={mutations.create.isPending || mutations.update.isPending}>
               {(mutations.create.isPending || mutations.update.isPending) && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               )}
               {editing ? "Save changes" : "Create supplier"}
             </Button>
@@ -266,7 +256,7 @@ export default function Suppliers() {
         }
       >
         {formError && (
-          <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
             {formError}
           </p>
         )}
@@ -293,12 +283,26 @@ export default function Suppliers() {
           </Field>
           <div className="sm:col-span-2">
             <Field id="sup-notes" label="Supplier notes">
-              <textarea id="sup-notes" name="notes" rows={3} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+              <textarea
+                id="sup-notes"
+                name="notes"
+                rows={3}
+                className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                value={form.notes}
+                onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+              />
             </Field>
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="sup-active" className="flex items-center gap-2 text-sm">
-              <input id="sup-active" name="is_active" type="checkbox" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} />
+              <input
+                id="sup-active"
+                name="is_active"
+                type="checkbox"
+                className="h-4 w-4 rounded border-input"
+                checked={form.is_active}
+                onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))}
+              />
               Active supplier
             </label>
           </div>

@@ -1,10 +1,16 @@
 import { cn } from "@/lib/utils";
 
 // Lightweight hand-rolled SVG charts (no chart library dependency).
+// Styled for the Ferramenta design system: safety-orange series, ink axes,
+// mono micro-labels.
+
+const SERIES = "hsl(var(--primary))";
+const SERIES_SOFT = "hsl(var(--primary) / 0.14)";
+const INK = "hsl(var(--foreground) / 0.75)";
 
 export function LineChart({
   data,
-  height = 180,
+  height = 190,
   formatValue = (v: number) => String(v),
   className,
 }: {
@@ -15,8 +21,8 @@ export function LineChart({
 }) {
   const w = 560;
   const h = height;
-  const pad = { top: 12, right: 12, bottom: 24, left: 12 };
-  const max = Math.max(...data.map((d) => d.value)) * 1.15 || 1;
+  const pad = { top: 14, right: 14, bottom: 26, left: 14 };
+  const max = Math.max(...data.map((d) => d.value), 1) * 1.15 || 1;
   const innerW = w - pad.left - pad.right;
   const innerH = h - pad.top - pad.bottom;
   const x = (i: number) => pad.left + (i / Math.max(data.length - 1, 1)) * innerW;
@@ -26,12 +32,26 @@ export function LineChart({
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={cn("w-full", className)} role="img" aria-label="Line chart">
-      <polygon points={area} fill="hsl(217 91% 60% / 0.12)" />
-      <polyline points={points} fill="none" stroke="hsl(217 91% 60%)" strokeWidth={2.5} strokeLinejoin="round" />
+      <polygon points={area} fill={SERIES_SOFT} />
+      <polyline
+        points={points}
+        fill="none"
+        stroke={SERIES}
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
       {data.map((d, i) => (
-        <g key={d.label}>
-          <circle cx={x(i)} cy={y(d.value)} r={3.5} fill="hsl(217 91% 60%)" />
-          <text x={x(i)} y={h - 6} textAnchor="middle" className="fill-muted-foreground" fontSize={11}>
+        <g key={d.label + i}>
+          <circle cx={x(i)} cy={y(d.value)} r={3.5} fill={SERIES} stroke="hsl(var(--card))" strokeWidth={1.5} />
+          <text
+            x={x(i)}
+            y={h - 8}
+            textAnchor="middle"
+            fontSize={9.5}
+            fill={INK}
+            fontFamily="var(--font-mono, monospace)"
+          >
             {d.label}
           </text>
         </g>
@@ -42,25 +62,27 @@ export function LineChart({
 
 export function BarChart({
   data,
-  height = 180,
+  height = 190,
   formatValue = (v: number) => String(v),
   className,
-  color = "hsl(217 91% 60%)",
+  color = SERIES,
+  compact = false,
 }: {
   data: { label: string; value: number }[];
   height?: number;
   formatValue?: (v: number) => string;
   className?: string;
   color?: string;
+  compact?: boolean;
 }) {
   const w = 560;
   const h = height;
-  const pad = { top: 12, right: 12, bottom: 24, left: 12 };
-  const max = Math.max(...data.map((d) => d.value)) * 1.15 || 1;
+  const pad = { top: 18, right: 14, bottom: 26, left: 14 };
+  const max = Math.max(...data.map((d) => d.value), 1) * 1.15 || 1;
   const innerW = w - pad.left - pad.right;
   const innerH = h - pad.top - pad.bottom;
-  const bw = Math.min(48, (innerW / data.length) * 0.6);
-  const step = innerW / data.length;
+  const bw = Math.min(44, (innerW / Math.max(data.length, 1)) * 0.62);
+  const step = innerW / Math.max(data.length, 1);
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={cn("w-full", className)} role="img" aria-label="Bar chart">
@@ -68,12 +90,35 @@ export function BarChart({
         const bh = (d.value / max) * innerH;
         const bx = pad.left + i * step + (step - bw) / 2;
         return (
-          <g key={d.label}>
-            <rect x={bx} y={pad.top + innerH - bh} width={bw} height={bh} rx={4} fill={color} />
-            <text x={bx + bw / 2} y={pad.top + innerH - bh - 5} textAnchor="middle" fontSize={10} className="fill-muted-foreground">
-              {formatValue(d.value)}
-            </text>
-            <text x={bx + bw / 2} y={h - 6} textAnchor="middle" fontSize={11} className="fill-muted-foreground">
+          <g key={d.label + i}>
+            <rect
+              x={bx}
+              y={pad.top + innerH - bh}
+              width={bw}
+              height={Math.max(bh, 2)}
+              rx={2}
+              fill={color}
+            />
+            {!compact && (
+              <text
+                x={bx + bw / 2}
+                y={pad.top + innerH - bh - 6}
+                textAnchor="middle"
+                fontSize={9.5}
+                fill={INK}
+                fontFamily="var(--font-mono, monospace)"
+              >
+                {formatValue(d.value)}
+              </text>
+            )}
+            <text
+              x={bx + bw / 2}
+              y={h - 8}
+              textAnchor="middle"
+              fontSize={9.5}
+              fill={INK}
+              fontFamily="var(--font-mono, monospace)"
+            >
               {d.label}
             </text>
           </g>
@@ -87,10 +132,14 @@ export function DonutChart({
   data,
   size = 180,
   className,
+  centerLabel,
+  centerValue,
 }: {
   data: { label: string; value: number; color: string }[];
   size?: number;
   className?: string;
+  centerLabel?: string;
+  centerValue?: string;
 }) {
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
   const r = 70;
@@ -122,19 +171,35 @@ export function DonutChart({
           offset += dash;
           return el;
         })}
-        <text x={cx} y={cy - 4} textAnchor="middle" fontSize={20} fontWeight={700} className="fill-foreground">
-          {total}%
+        <circle cx={cx} cy={cy} r={r - 12} fill="none" stroke="hsl(var(--border))" strokeWidth={1} strokeDasharray="2 4" />
+        <text
+          x={cx}
+          y={cy - 4}
+          textAnchor="middle"
+          fontSize={22}
+          fontWeight={700}
+          fill="hsl(var(--foreground))"
+          fontFamily="'Barlow Condensed', sans-serif"
+        >
+          {centerValue ?? total}
         </text>
-        <text x={cx} y={cy + 16} textAnchor="middle" fontSize={11} className="fill-muted-foreground">
-          by category
+        <text
+          x={cx}
+          y={cy + 16}
+          textAnchor="middle"
+          fontSize={9}
+          fill={INK}
+          fontFamily="var(--font-mono, monospace)"
+        >
+          {centerLabel ?? "by category"}
         </text>
       </svg>
-      <ul className="space-y-1.5 text-sm">
+      <ul className="min-w-[140px] space-y-1.5 text-sm">
         {data.map((d) => (
           <li key={d.label} className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: d.color }} />
+            <span className="h-2.5 w-2.5 rounded-[2px]" style={{ backgroundColor: d.color }} />
             <span className="text-muted-foreground">{d.label}</span>
-            <span className="ml-auto font-medium">{d.value}%</span>
+            <span className="ml-auto tnum font-medium">{d.value}</span>
           </li>
         ))}
       </ul>

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowLeft, Plus, Search } from "lucide-react";
+import { ArrowLeft, Database, Plus, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,10 @@ import { cn } from "@/lib/utils";
 
 // ---------- Status badge ----------
 
-const statusVariant: Record<string, "default" | "secondary" | "destructive" | "success" | "warning" | "info" | "muted" | "outline"> = {
+const statusVariant: Record<
+  string,
+  "default" | "secondary" | "destructive" | "success" | "warning" | "info" | "muted" | "outline"
+> = {
   // generic
   active: "success",
   inactive: "muted",
@@ -33,6 +36,7 @@ const statusVariant: Record<string, "default" | "secondary" | "destructive" | "s
   // sales / returns
   completed: "success",
   refunded: "warning",
+  cancelled: "destructive",
   held: "info",
   pending: "warning",
   approved: "info",
@@ -46,7 +50,6 @@ const statusVariant: Record<string, "default" | "secondary" | "destructive" | "s
   ordered: "info",
   partial: "warning",
   received: "success",
-  cancelled: "destructive",
   // goods receipts
   verified: "info",
   // stock
@@ -62,12 +65,35 @@ const statusVariant: Record<string, "default" | "secondary" | "destructive" | "s
   void: "destructive",
 };
 
+const statusLabel: Record<string, string> = {
+  "out of stock": "out of stock",
+  "low stock": "low stock",
+};
+
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
   const variant = statusVariant[status] ?? "secondary";
   return (
-    <Badge variant={variant} className={cn("capitalize", className)}>
-      {status}
+    <Badge variant={variant} className={className}>
+      {statusLabel[status] ?? status}
     </Badge>
+  );
+}
+
+// ---------- Demo-data badge ----------
+
+/** Marks a page whose dataset is still frontend sample data. */
+export function DemoBadge({ className, label = "Demo data" }: { className?: string; label?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-sm border border-dashed border-warning/50 bg-warning/10 px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-warning",
+        className,
+      )}
+      title="This screen still runs on frontend sample data. The backend module is not connected yet."
+    >
+      <Database className="h-3 w-3" aria-hidden="true" />
+      {label}
+    </span>
   );
 }
 
@@ -75,30 +101,38 @@ export function StatusBadge({ status, className }: { status: string; className?:
 
 export function PageHeader({
   title,
+  kicker,
   description,
   backTo,
   actions,
+  children,
 }: {
   title: string;
+  kicker?: string;
   description?: string;
   backTo?: string;
   actions?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const navigate = useNavigate();
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
-        {backTo && (
-          <Button variant="outline" size="icon" onClick={() => navigate(backTo)} aria-label="Back">
-            <ArrowLeft />
-          </Button>
-        )}
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+    <div className="mb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          {backTo && (
+            <Button variant="outline" size="icon-sm" onClick={() => navigate(backTo)} aria-label="Back">
+              <ArrowLeft />
+            </Button>
+          )}
+          <div className="min-w-0">
+            {kicker && <p className="plate-label mb-1.5">{kicker}</p>}
+            <h1 className="signage text-3xl font-bold text-foreground">{title}</h1>
+            {description && <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">{description}</p>}
+          </div>
         </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {children && <div className="mt-3">{children}</div>}
     </div>
   );
 }
@@ -113,6 +147,14 @@ export function NewButton({ label, onClick }: { label: string; onClick: () => vo
 
 // ---------- Stat card ----------
 
+const toneStyles: Record<string, { bar: string; value: string; iconBg: string }> = {
+  default: { bar: "bg-steel", value: "text-foreground", iconBg: "bg-secondary text-secondary-foreground" },
+  positive: { bar: "bg-[hsl(152_58%_34%)]", value: "text-[hsl(152_58%_30%)]", iconBg: "bg-[hsl(152_58%_34%_/_0.12)] text-[hsl(152_58%_30%)]" },
+  negative: { bar: "bg-destructive", value: "text-destructive", iconBg: "bg-destructive/10 text-destructive" },
+  warning: { bar: "bg-[hsl(36_92%_38%)]", value: "text-[hsl(36_92%_32%)]", iconBg: "bg-[hsl(36_92%_38%_/_0.12)] text-[hsl(36_92%_32%)]" },
+  accent: { bar: "bg-primary", value: "text-primary", iconBg: "bg-primary/10 text-primary" },
+};
+
 export function StatCard({
   title,
   value,
@@ -124,25 +166,24 @@ export function StatCard({
   value: string;
   hint?: string;
   icon?: React.ReactNode;
-  tone?: "default" | "positive" | "negative" | "warning";
+  tone?: "default" | "positive" | "negative" | "warning" | "accent";
 }) {
+  const styles = toneStyles[tone] ?? toneStyles.default;
   return (
-    <div className="rounded-lg border bg-card p-5 shadow-sm">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        {icon && <div className="text-muted-foreground">{icon}</div>}
-      </div>
-      <p
-        className={cn(
-          "mt-2 text-2xl font-bold tracking-tight",
-          tone === "positive" && "text-emerald-600",
-          tone === "negative" && "text-red-600",
-          tone === "warning" && "text-amber-600",
+    <div className="relative overflow-hidden rounded-md border bg-card p-4 pl-5 shadow-plate">
+      <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-1.5", styles.bar)} />
+      <div className="flex items-start justify-between gap-3">
+        <p className="plate-label">{title}</p>
+        {icon && (
+          <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-sm [&_svg]:h-4 [&_svg]:w-4", styles.iconBg)}>
+            {icon}
+          </span>
         )}
-      >
+      </div>
+      <p className={cn("mt-2 font-display text-[2rem] font-bold leading-none tracking-wide tnum", styles.value)}>
         {value}
       </p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs leading-snug text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -183,6 +224,8 @@ export function Toolbar({
   );
 }
 
+export type FilterOption = string | { value: string; label: string };
+
 export function FilterSelect({
   id,
   value,
@@ -194,10 +237,11 @@ export function FilterSelect({
   id: string;
   value: string;
   onValueChange: (v: string) => void;
-  options: string[];
+  options: FilterOption[];
   allLabel: string;
   className?: string;
 }) {
+  const normalized = options.map((o) => (typeof o === "string" ? { value: o, label: humanize(o) } : o));
   return (
     <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger id={id} name={id} className={cn("w-full sm:w-44", className)} aria-label={allLabel}>
@@ -205,14 +249,18 @@ export function FilterSelect({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="all">{allLabel}</SelectItem>
-        {options.map((o) => (
-          <SelectItem key={o} value={o}>
-            {o}
+        {normalized.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
           </SelectItem>
         ))}
       </SelectContent>
     </Select>
   );
+}
+
+function humanize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 // ---------- Modal ----------
@@ -221,21 +269,26 @@ export function FormModal({
   open,
   onOpenChange,
   title,
+  kicker,
   description,
   children,
   footer,
+  wide = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: string;
+  kicker?: string;
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  wide?: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className={cn("max-h-[90vh] overflow-y-auto", wide && "sm:max-w-2xl")}>
         <DialogHeader>
+          {kicker && <p className="plate-label mb-0.5">{kicker}</p>}
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
@@ -249,10 +302,12 @@ export function FormModal({
 export function Field({
   id,
   label,
+  hint,
   children,
 }: {
   id: string;
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -261,17 +316,24 @@ export function Field({
         {label}
       </label>
       {children}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
 
 // ---------- Empty state ----------
 
-export function EmptyRow({ colSpan, message = "No records found." }: { colSpan: number; message?: string }) {
+export function EmptyRow({
+  colSpan,
+  message = "No records found.",
+}: {
+  colSpan: number;
+  message?: string;
+}) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-3 py-10 text-center text-sm text-muted-foreground">
-        {message}
+      <td colSpan={colSpan} className="px-3 py-12 text-center">
+        <p className="plate-label">{message}</p>
       </td>
     </tr>
   );

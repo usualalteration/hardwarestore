@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EmptyRow, Field, FilterSelect, FormModal, PageHeader, StatusBadge, Toolbar } from "@/components/erp";
+import { DemoBadge, EmptyRow, Field, FilterSelect, FormModal, PageHeader, StatusBadge, Toolbar } from "@/components/erp";
 import { goodsReceipts, type GoodsReceipt } from "@/lib/mockData";
 
 export default function GoodsReceiving() {
@@ -26,12 +26,16 @@ export default function GoodsReceiving() {
   return (
     <div>
       <PageHeader
+        kicker="Purchasing · warehouse"
         title="Goods Receiving"
         description={`${goodsReceipts.length} receipts against purchase orders`}
         actions={
-          <Button onClick={() => setScanOpen(true)}>
-            <ScanLine /> Scan delivery
-          </Button>
+          <>
+            <DemoBadge label="Demo data" />
+            <Button onClick={() => setScanOpen(true)}>
+              <ScanLine /> Scan delivery
+            </Button>
+          </>
         }
       />
 
@@ -40,13 +44,19 @@ export default function GoodsReceiving() {
         search={search}
         onSearchChange={setSearch}
         filters={
-          <FilterSelect id="filter-gr-status" value={status} onValueChange={setStatus} options={["draft", "verified", "completed"]} allLabel="Any status" />
+          <FilterSelect
+            id="filter-gr-status"
+            value={status}
+            onValueChange={setStatus}
+            options={["draft", "verified", "completed"]}
+            allLabel="Any status"
+          />
         }
       >
-        <span className="text-sm text-muted-foreground">{filtered.length} results</span>
+        <span className="text-sm text-muted-foreground">{filtered.length} result(s)</span>
       </Toolbar>
 
-      <div className="rounded-lg border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-md border bg-card shadow-plate">
         <Table>
           <TableHeader>
             <TableRow>
@@ -65,15 +75,15 @@ export default function GoodsReceiving() {
             {filtered.map((g) => (
               <TableRow key={g.id}>
                 <TableCell>
-                  <span className="flex items-center gap-2 font-medium">
+                  <span className="flex items-center gap-2 tnum font-medium">
                     <PackageCheck className="h-4 w-4 text-muted-foreground" /> {g.number}
                   </span>
                 </TableCell>
-                <TableCell className="text-muted-foreground">{g.date}</TableCell>
-                <TableCell className="font-mono text-xs">{g.poNumber}</TableCell>
+                <TableCell className="tnum text-muted-foreground">{g.date}</TableCell>
+                <TableCell className="tnum text-xs">{g.poNumber}</TableCell>
                 <TableCell className="max-w-[220px] truncate">{g.supplier}</TableCell>
                 <TableCell>{g.receivedBy}</TableCell>
-                <TableCell className="text-right">{g.itemCount}</TableCell>
+                <TableCell className="text-right tnum">{g.itemCount}</TableCell>
                 <TableCell>
                   <StatusBadge status={g.status} />
                 </TableCell>
@@ -93,14 +103,21 @@ export default function GoodsReceiving() {
       <FormModal
         open={scanOpen}
         onOpenChange={setScanOpen}
+        kicker="Warehouse · intake"
         title="Scan delivery"
         description="Scan barcodes to receive goods against an open purchase order."
         footer={
           <>
-            <Button variant="outline" onClick={() => setScanOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setScanOpen(false)}>
+              Close
+            </Button>
             <Button
               onClick={() => {
-                toast.success(scanValue ? `Barcode ${scanValue} registered (mock).` : "Enter a barcode first.");
+                toast.info(
+                  scanValue
+                    ? "Receiving scans post real stock movements once the warehouse backend module is wired."
+                    : "Enter a barcode first.",
+                );
                 setScanValue("");
               }}
             >
@@ -120,13 +137,14 @@ export default function GoodsReceiving() {
           />
         </Field>
         <p className="text-xs text-muted-foreground">
-          Scanned quantities will post stock movements once the inventory backend is implemented.
+          Scanned quantities will post stock movements once the warehouse backend module ships.
         </p>
       </FormModal>
 
       <FormModal
         open={detail !== null}
         onOpenChange={(v) => !v && setDetail(null)}
+        kicker="Warehouse · intake"
         title={detail ? `Goods receipt ${detail.number}` : ""}
         description={detail ? `${detail.supplier} · against ${detail.poNumber} · received ${detail.date}` : ""}
       >
@@ -134,7 +152,7 @@ export default function GoodsReceiving() {
           <div className="space-y-3 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Items on receipt</span>
-              <span className="font-semibold">{detail.itemCount}</span>
+              <span className="signage tnum text-2xl font-bold">{detail.itemCount}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Received by</span>
@@ -144,9 +162,9 @@ export default function GoodsReceiving() {
               <span className="text-muted-foreground">Status</span>
               <StatusBadge status={detail.status} />
             </div>
-            <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
-              Per-line quantities, variance against the PO and stock posting will appear here once the
-              warehouse backend is implemented.
+            <p className="rounded-md border border-dashed border-warning/50 bg-warning/5 p-3 text-xs text-muted-foreground">
+              Demo record. Per-line quantities, PO variance and stock posting appear with the warehouse
+              backend module.
             </p>
           </div>
         )}

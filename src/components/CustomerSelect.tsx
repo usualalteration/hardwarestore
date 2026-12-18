@@ -4,7 +4,6 @@
 
 import * as React from "react";
 import { Loader2, UserRound, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useCustomers } from "@/hooks/useParties";
@@ -82,7 +81,7 @@ export function CustomerSelect({
       </div>
 
       {open && (
-        <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
+        <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-md border bg-popover shadow-raised">
           {isLoading && (
             <p className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Searching customers…
@@ -109,7 +108,7 @@ export function CustomerSelect({
             >
               <span className="min-w-0">
                 <span className="block truncate font-medium">{c.name}</span>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span className="block truncate tnum text-xs text-muted-foreground">
                   {[c.email, c.phone].filter(Boolean).join(" · ") || `#${c.id}`}
                 </span>
               </span>

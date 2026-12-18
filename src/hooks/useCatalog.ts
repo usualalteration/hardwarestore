@@ -3,11 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   archiveBrand,
+  archiveCategory,
   archiveProduct,
   createBarcode,
   createBrand,
+  createCategory,
   createProduct,
   deleteBarcode,
+  deleteProduct,
   getProduct,
   listBarcodes,
   listBrands,
@@ -17,6 +20,7 @@ import {
   lookupBarcode,
   updateBarcode,
   updateBrand,
+  updateCategory,
   updateProduct,
   type ProductQuery,
 } from "@/lib/catalogApi";
@@ -36,10 +40,11 @@ export function useProduct(id: number | string | undefined) {
   });
 }
 
-export function useCategories() {
+export function useCategories(params: Record<string, unknown> = {}) {
+  const query = Object.keys(params).length > 0 ? params : { is_active: "true", limit: 200 };
   return useQuery({
-    queryKey: ["categories"],
-    queryFn: () => listCategories({ is_active: "true", limit: 200 }),
+    queryKey: ["categories", query],
+    queryFn: () => listCategories(query),
   });
 }
 
@@ -102,6 +107,34 @@ export function useBarcodeMutations() {
   return { create, update, remove };
 }
 
+/** Category management mutations that refresh category + product queries. */
+export function useCategoryMutations() {
+  const queryClient = useQueryClient();
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["categories"] });
+    queryClient.invalidateQueries({ queryKey: ["products"] });
+  };
+
+  const create = useMutation({
+    mutationFn: (payload: Record<string, unknown>) => createCategory(payload),
+    onSuccess: invalidate,
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, payload }: { id: number | string; payload: Record<string, unknown> }) =>
+      updateCategory(id, payload),
+    onSuccess: invalidate,
+  });
+
+  const archive = useMutation({
+    mutationFn: (id: number | string) => archiveCategory(id),
+    onSuccess: invalidate,
+  });
+
+  return { create, update, archive };
+}
+
 /** Brand management mutations that refresh brand + product queries. */
 export function useBrandMutations() {
   const queryClient = useQueryClient();
@@ -131,13 +164,15 @@ export function useBrandMutations() {
   return { create, update, archive };
 }
 
-/** Create/update/archive mutations that refresh every product query. */
+/** Create/update/archive/delete mutations that refresh every product query. */
 export function useProductMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["products"] });
     queryClient.invalidateQueries({ queryKey: ["product"] });
+    queryClient.invalidateQueries({ queryKey: ["categories"] });
+    queryClient.invalidateQueries({ queryKey: ["brands"] });
   };
 
   const create = useMutation({
@@ -156,5 +191,11 @@ export function useProductMutations() {
     onSuccess: invalidate,
   });
 
-  return { create, update, archive };
+  /** Permanent delete; rejected by the server when history exists. */
+  const remove = useMutation({
+    mutationFn: (id: number | string) => deleteProduct(id),
+    onSuccess: invalidate,
+  });
+
+  return { create, update, archive, remove };
 }

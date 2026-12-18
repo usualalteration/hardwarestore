@@ -5,13 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  EmptyRow, Field, FilterSelect, FormModal, NewButton, PageHeader,
-  StatusBadge, Toolbar,
-} from "@/components/erp";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EmptyRow, Field, FilterSelect, FormModal, NewButton, PageHeader, StatusBadge, Toolbar } from "@/components/erp";
 import { Pagination, useDebounced } from "@/components/Pagination";
 import { useCustomerMutations, useCustomers } from "@/hooks/useParties";
 import { currency } from "@/lib/utils";
@@ -71,7 +66,11 @@ export default function Customers() {
     setModalOpen(true);
   };
 
-  const openEdit = (c: { id: number; name: string; kind: string; vat_number: string | null; email: string | null; phone: string | null; payment_terms_days: number; price_list: string | null; notes: string | null; is_active: boolean }) => {
+  const openEdit = (c: {
+    id: number; name: string; kind: string; vat_number: string | null; email: string | null;
+    phone: string | null; payment_terms_days: number; price_list: string | null; notes: string | null;
+    is_active: boolean;
+  }) => {
     setEditing({ id: c.id, name: c.name });
     setForm({
       name: c.name,
@@ -137,9 +136,10 @@ export default function Customers() {
   return (
     <div>
       <PageHeader
+        kicker="Partners · demand side"
         title="Customers"
         description={
-          isLoading ? "Loading customers…" : `${total} registered customers · retail and trade accounts`
+          isLoading ? "Loading customers…" : `${total} registered customer(s) · retail and trade accounts`
         }
         actions={<NewButton label="New customer" onClick={openCreate} />}
       />
@@ -150,15 +150,27 @@ export default function Customers() {
         onSearchChange={setSearch}
         filters={
           <>
-            <FilterSelect id="filter-cust-type" value={kind} onValueChange={setKind} options={["retail", "trade"]} allLabel="Any type" />
-            <FilterSelect id="filter-cust-status" value={status} onValueChange={setStatus} options={["active", "archived"]} allLabel="Any status" />
+            <FilterSelect
+              id="filter-cust-type"
+              value={kind}
+              onValueChange={setKind}
+              options={[{ value: "retail", label: "Retail" }, { value: "trade", label: "Trade" }]}
+              allLabel="Any type"
+            />
+            <FilterSelect
+              id="filter-cust-status"
+              value={status}
+              onValueChange={setStatus}
+              options={[{ value: "active", label: "Active" }, { value: "archived", label: "Archived" }]}
+              allLabel="Any status"
+            />
           </>
         }
       >
-        <span className="text-sm text-muted-foreground">{total} results</span>
+        <span className="text-sm text-muted-foreground">{total} result(s)</span>
       </Toolbar>
 
-      <div className="rounded-lg border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-md border bg-card shadow-plate">
         <Table>
           <TableHeader>
             <TableRow>
@@ -172,18 +184,14 @@ export default function Customers() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && (
-              <tr>
-                <td colSpan={7} className="px-3 py-10 text-center text-sm text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" /> Loading customers…
-                </td>
-              </tr>
-            )}
+            {isLoading && <EmptyRow colSpan={7} message="Loading customers…" />}
             {isError && (
               <tr>
-                <td colSpan={7} className="px-3 py-10 text-center text-sm text-red-600">
+                <td colSpan={7} className="px-3 py-10 text-center text-sm text-destructive">
                   Could not load customers: {(error as Error)?.message}{" "}
-                  <Button variant="link" size="sm" onClick={() => refetch()}>Retry</Button>
+                  <Button variant="link" size="sm" onClick={() => refetch()}>
+                    Retry
+                  </Button>
                 </td>
               </tr>
             )}
@@ -191,14 +199,10 @@ export default function Customers() {
               <EmptyRow colSpan={7} message="No customers match the current filters." />
             )}
             {!isLoading && !isError && items.map((c) => (
-              <TableRow
-                key={c.id}
-                className="cursor-pointer"
-                onClick={() => navigate(`/customers/${c.id}`)}
-              >
+              <TableRow key={c.id} className="cursor-pointer" onClick={() => navigate(`/customers/${c.id}`)}>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <span className="flex items-center gap-2 font-medium">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-foreground font-mono text-[11px] font-bold text-background">
                       {c.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
                     </span>
                     <button
@@ -209,36 +213,29 @@ export default function Customers() {
                       {c.name}
                     </button>
                   </span>
-                  <p className="mt-0.5 pl-9 text-xs text-muted-foreground">#{c.id}{c.vat_number ? ` · VAT ${c.vat_number}` : ""}</p>
+                  <p className="mt-0.5 pl-9 tnum text-xs text-muted-foreground">
+                    #{c.id}
+                    {c.vat_number ? ` · VAT ${c.vat_number}` : ""}
+                  </p>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={c.kind === "trade" ? "info" : "secondary"} className="capitalize">{c.kind}</Badge>
+                  <Badge variant={c.kind === "trade" ? "info" : "secondary"}>{c.kind}</Badge>
                 </TableCell>
                 <TableCell>
                   <p className="text-sm">{c.email || "—"}</p>
-                  <p className="text-xs text-muted-foreground">{c.phone || "no phone"}</p>
+                  <p className="tnum text-xs text-muted-foreground">{c.phone || "no phone"}</p>
                 </TableCell>
-                <TableCell className="text-right">{c.order_count}</TableCell>
-                <TableCell className="text-right font-medium">{currency(c.total_spent)}</TableCell>
+                <TableCell className="text-right tnum">{c.order_count}</TableCell>
+                <TableCell className="text-right tnum font-medium">{currency(c.total_spent)}</TableCell>
                 <TableCell>
                   <StatusBadge status={c.is_active ? "active" : "inactive"} />
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`View ${c.name}`}
-                      onClick={() => navigate(`/customers/${c.id}`)}
-                    >
+                    <Button variant="ghost" size="icon-sm" aria-label={`View ${c.name}`} onClick={() => navigate(`/customers/${c.id}`)}>
                       <Eye />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Edit ${c.name}`}
-                      onClick={() => openEdit(c)}
-                    >
+                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.name}`} onClick={() => openEdit(c)}>
                       <Pencil />
                     </Button>
                   </div>
@@ -256,13 +253,16 @@ export default function Customers() {
       <FormModal
         open={modalOpen}
         onOpenChange={setModalOpen}
+        kicker="Partners · account record"
         title={editing ? `Edit customer #${editing.id}` : "New customer"}
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
             <Button onClick={save} disabled={mutations.create.isPending || mutations.update.isPending}>
               {(mutations.create.isPending || mutations.update.isPending) && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               )}
               {editing ? "Save changes" : "Create customer"}
             </Button>
@@ -270,18 +270,30 @@ export default function Customers() {
         }
       >
         {formError && (
-          <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
             {formError}
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field id="cust-name" label="Full name / company">
-              <Input id="cust-name" name="name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. Giulia Ferrari" />
+              <Input
+                id="cust-name"
+                name="name"
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="e.g. Giulia Ferrari"
+              />
             </Field>
           </div>
           <Field id="cust-type" label="Customer type">
-            <select id="cust-type" name="kind" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.kind} onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}>
+            <select
+              id="cust-type"
+              name="kind"
+              className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={form.kind}
+              onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}
+            >
               <option value="retail">Retail</option>
               <option value="trade">Trade / business</option>
             </select>
@@ -303,12 +315,26 @@ export default function Customers() {
           </Field>
           <div className="sm:col-span-2">
             <Field id="cust-notes" label="Notes">
-              <textarea id="cust-notes" name="notes" rows={3} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+              <textarea
+                id="cust-notes"
+                name="notes"
+                rows={3}
+                className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                value={form.notes}
+                onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+              />
             </Field>
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="cust-active" className="flex items-center gap-2 text-sm">
-              <input id="cust-active" name="is_active" type="checkbox" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} />
+              <input
+                id="cust-active"
+                name="is_active"
+                type="checkbox"
+                className="h-4 w-4 rounded border-input"
+                checked={form.is_active}
+                onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))}
+              />
               Active customer
             </label>
           </div>
