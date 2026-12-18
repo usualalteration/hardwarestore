@@ -34,6 +34,7 @@ The UI is styled as industrial signage for a Milanese ironmonger:
 | Inventory | `catalog/products` | Live stock levels, reorder levels, stock value at cost |
 | Dashboard | actions above | Live KPIs, 7-day revenue, catalog mix, low-stock alerts |
 | Reports | `sales/sales`, `catalog/products` | Live revenue/VAT/stock metrics + real CSV export |
+| Settings · Users | `admin/users` | Staff account CRUD: create, edit name/username/email/role, enable/disable, archive; last-active-admin guard, audit logging |
 
 Initialization (schema + seed) lives in the private `setup/database` action and
 is idempotent.
@@ -41,9 +42,10 @@ is idempotent.
 ## Demo modules (sample data, clearly labeled in the UI)
 
 Quotes, purchase orders, goods receiving, stock movements, expenses
-and staff accounts run on a clearly-labeled sample dataset until their backend
-modules ship. Screens built on it carry a dashed **DEMO DATA** badge and never
-fake success: actions that require a backend show an honest notice instead.
+and the store-profile / POS-settings forms run on a clearly-labeled sample
+dataset until their backend modules ship. Screens built on it carry a dashed
+**DEMO DATA** badge and never fake success: actions that require a backend
+show an honest notice instead.
 
 ## Structure
 
@@ -52,11 +54,12 @@ src/
 ├── components/       # shared kit (erp.tsx), POS selectors, charts, ui primitives
 ├── pages/            # one file per screen
 ├── hooks/            # React Query hooks over the action APIs
-└── lib/              # typed API clients (catalogApi, partiesApi, salesApi)
+└── lib/              # typed API clients (catalogApi, partiesApi, salesApi, usersApi)
 packages/
 ├── setup/database/   # idempotent DDL + seed (schema source of truth)
 ├── catalog/…         # products, categories, brands, barcodes, units, …
 ├── parties/…         # customers, suppliers
+├── admin/users       # staff accounts (Settings · Users tab)
 └── sales/sales       # POS checkout, sale history, detail, cancel
 ```
 

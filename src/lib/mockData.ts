@@ -1,11 +1,11 @@
 // Sample dataset for the ERP screens whose backend modules are not wired yet
 // (returns, quotes, purchase orders, goods receiving, stock movements,
-// expenses, staff accounts). Pages built on these records carry a visible
-// "Demo data" badge.
+// expenses, store profile, POS settings). Pages built on these records carry
+// a visible "Demo data" badge.
 //
 // Live screens (products, categories, brands, barcodes, customers,
-// suppliers, sales, POS, inventory, dashboard, reports) read directly from
-// the OpenServerless actions and PostgreSQL.
+// suppliers, sales, POS, inventory, dashboard, reports, staff users) read
+// directly from the OpenServerless actions and PostgreSQL.
 
 export interface SaleReturn {
   id: string;
@@ -70,15 +70,6 @@ export interface Expense {
   status: "recorded" | "approved" | "paid";
 }
 
-export interface UserAccount {
-  id: string;
-  name: string;
-  email: string;
-  role: "admin" | "manager" | "cashier" | "warehouse";
-  status: "active" | "disabled";
-  lastLogin: string;
-}
-
 export const saleReturns: SaleReturn[] = [
   { id: "RET-001", number: "RET-2025-0021", date: "2025-06-13", saleNumber: "INV-2025-0137", customer: "Marco Bianchi", reason: "Wrong soil size requested", amount: 51.59, status: "completed" },
   { id: "RET-002", number: "RET-2025-0022", date: "2025-06-14", saleNumber: "INV-2025-0131", customer: "CasaReno Renovazioni", reason: "Damaged paint can (leaking)", amount: 54.9, status: "approved" },
@@ -129,14 +120,6 @@ export const expenses: Expense[] = [
   { id: "EXP-005", date: "2025-06-08", category: "Maintenance", description: "Shelving repair - aisle E", amount: 205.5, payment: "cash", status: "paid" },
   { id: "EXP-006", date: "2025-06-05", category: "Supplies", description: "Receipt paper, bags, labels", amount: 86.2, payment: "cash", status: "paid" },
   { id: "EXP-007", date: "2025-06-03", category: "Salaries", description: "Staff wages advance", amount: 1800.0, payment: "transfer", status: "approved" },
-];
-
-export const users: UserAccount[] = [
-  { id: "USR-001", name: "Anna Verdi", email: "anna.verdi@hardwarestore.example", role: "admin", status: "active", lastLogin: "2025-06-15 08:02" },
-  { id: "USR-002", name: "Luca Moretti", email: "luca.moretti@hardwarestore.example", role: "manager", status: "active", lastLogin: "2025-06-15 07:45" },
-  { id: "USR-003", name: "Sara Rossi", email: "sara.rossi@hardwarestore.example", role: "cashier", status: "active", lastLogin: "2025-06-15 08:30" },
-  { id: "USR-004", name: "Davide Grandi", email: "davide.grandi@hardwarestore.example", role: "warehouse", status: "active", lastLogin: "2025-06-14 16:40" },
-  { id: "USR-005", name: "Paolo Esposito", email: "paolo.esposito@hardwarestore.example", role: "cashier", status: "disabled", lastLogin: "2025-05-02 12:11" },
 ];
 
 export const currency = (n: number) =>

@@ -778,8 +778,20 @@ RETIRED_CATEGORIES = [
 BRANDS = ["Bosch", "Stanley", "Makita", "Legrand", "Weber", "Trotter"]
 
 USERS = [
-    ("admin", "Store Admin", "admin@hardwarestore.example", "admin"),
-    ("cashier1", "Front Counter", "cashier@hardwarestore.example", "cashier"),
+    ("admin", "Anna Verdi", "anna.verdi@hardwarestore.example", "admin"),
+    ("cashier1", "Sara Rossi", "sara.rossi@hardwarestore.example", "cashier"),
+]
+
+# Staff accounts for Settings > Users (admin/users action). Seeded once by
+# _seed_staff; after that the rows are live data and setup never touches
+# them again, so staff edits made in the UI persist across re-runs.
+STAFF = [
+    # (username, full_name, email, role, is_active)
+    ("admin", "Anna Verdi", "anna.verdi@hardwarestore.example", "admin", True),
+    ("lmoretti", "Luca Moretti", "luca.moretti@hardwarestore.example", "manager", True),
+    ("cashier1", "Sara Rossi", "sara.rossi@hardwarestore.example", "cashier", True),
+    ("dgrandi", "Davide Grandi", "davide.grandi@hardwarestore.example", "warehouse", True),
+    ("pesposito", "Paolo Esposito", "paolo.esposito@hardwarestore.example", "cashier", False),
 ]
 
 # The 16 tools identified from the reference image (Step 2 catalog).
@@ -993,6 +1005,39 @@ def _seed(cur):
     return {"inserted": inserted}
 
 
+def _seed_staff(cur):
+    """One-time staff migration (marker 'v2-staff'): bring the two bootstrap
+    rows up to the staff personas and add the remaining accounts. Guarded by
+    a durable marker, so once it has run, later user edits in Settings are
+    never overwritten by setup re-runs."""
+    cur.execute(
+        "SELECT 1 FROM setup_seed_markers WHERE key = %s", ("v2-staff",)
+    )
+    if cur.fetchone():
+        return {"skipped": "seed marker v2-staff already present"}
+
+    for (username, full_name, email, role, is_active) in STAFF:
+        cur.execute(
+            "UPDATE users SET full_name = %s, email = %s, is_active = %s, "
+            "updated_at = now() WHERE username = %s",
+            (full_name, email, is_active, username),
+        )
+        if cur.rowcount == 0:
+            cur.execute(
+                "INSERT INTO users (username, full_name, email, role_id, is_active) "
+                "VALUES (%s, %s, %s, "
+                "(SELECT id FROM roles WHERE name = %s), %s) "
+                "ON CONFLICT (username) DO NOTHING",
+                (username, full_name, email, role, is_active),
+            )
+
+    cur.execute(
+        "INSERT INTO setup_seed_markers (key) VALUES (%s) ON CONFLICT DO NOTHING",
+        ("v2-staff",),
+    )
+    return {"inserted_or_updated": len(STAFF)}
+
+
 def _reconcile_units(cur):
     """Idempotent unit reconciliation, run on every setup regardless of the
     one-time seed marker: ensure the standard UNITS exist (upsert by code,
@@ -1082,6 +1127,7 @@ def main(args, ctx=None):
                 for stmt in SEQUENCES:
                     cur.execute(stmt)
                 seed_result = _seed(cur)
+                staff_result = _seed_staff(cur)
                 _reconcile_units(cur)
                 _reconcile_categories(cur)
         return {
@@ -1090,6 +1136,7 @@ def main(args, ctx=None):
                 "tables": len(TABLES),
                 "sequences": len(SEQUENCES),
                 "seed": seed_result,
+                "staff": staff_result,
             },
             "error": None,
         }
